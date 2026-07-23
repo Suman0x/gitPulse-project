@@ -11,7 +11,7 @@ import {
   Award, GitPullRequest, GitFork, Star, Zap, Info, 
   ArrowUpRight, Cpu, Code2, Sparkles, Filter, CheckCircle2
 } from "lucide-react";
-import { GitHubProfile, RepositoryData, LanguageStat } from "../types";
+import { GitHubProfile, RepositoryData, LanguageStat } from "../types.js";
 
 interface AnalyticsTabProps {
   profile: GitHubProfile;

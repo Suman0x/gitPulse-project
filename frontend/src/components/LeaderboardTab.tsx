@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Trophy, Search, Star, Users, Award, Zap, ArrowUpDown, Shield, Swords, Eye, Flame, Calendar, Sparkles, AlertCircle, RefreshCw } from "lucide-react";
-import { LeaderboardEntry } from "../types";
+import { LeaderboardEntry } from "../types.js";
 
 interface LeaderboardTabProps {
   currentProfile?: any;

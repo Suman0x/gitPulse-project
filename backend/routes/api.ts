@@ -8,8 +8,8 @@ import {
   retryWithBackoff, 
   scrapeContributions, 
   createRateLimiter 
-} from "../utils/helpers";
-import { loadDB, saveDB } from "../services/db";
+} from "../utils/helpers.js";
+import { loadDB, saveDB } from "../services/db.js";
 
 const router = Router();
 const apiLimiter = createRateLimiter(25, 60000, "api");

@@ -3,8 +3,8 @@ import fs from "fs";
 import path from "path";
 import dotenv from "dotenv";
 import compression from "compression";
-import apiRouter from "./routes/api";
-import { initMongoDB, loadDB, saveDB } from "./services/db";
+import apiRouter from "./routes/api.js";
+import { initMongoDB, loadDB, saveDB } from "./services/db.js";
 
 const envPaths = [path.join(process.cwd(), ".env"), path.join(process.cwd(), "..", ".env")];
 const envPath = envPaths.find((p) => fs.existsSync(p));

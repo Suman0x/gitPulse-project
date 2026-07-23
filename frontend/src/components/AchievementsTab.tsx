@@ -5,7 +5,7 @@ import {
   Sparkles, Award, CheckCircle, ShieldAlert, Filter, Calendar, 
   GitFork, GitPullRequest, Copy, Check 
 } from "lucide-react";
-import { GitHubProfile } from "../types";
+import { GitHubProfile } from "../types.js";
 
 interface AchievementsTabProps {
   profile: GitHubProfile;

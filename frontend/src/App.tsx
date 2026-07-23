@@ -7,20 +7,20 @@ import {
 } from "lucide-react";
 
 // Components
-import Hero from "./components/Hero";
+import Hero from "./components/Hero.js";
 
-const DashboardTab = lazy(() => import("./components/DashboardTab"));
-const AnalyticsTab = lazy(() => import("./components/AnalyticsTab"));
-const RepositoriesTab = lazy(() => import("./components/RepositoriesTab"));
-const AchievementsTab = lazy(() => import("./components/AchievementsTab"));
-const LeaderboardTab = lazy(() => import("./components/LeaderboardTab"));
-const CompareTab = lazy(() => import("./components/CompareTab"));
-const ExportTab = lazy(() => import("./components/ExportTab"));
-const DeveloperTab = lazy(() => import("./components/DeveloperTab"));
+const DashboardTab = lazy(() => import("./components/DashboardTab.js"));
+const AnalyticsTab = lazy(() => import("./components/AnalyticsTab.js"));
+const RepositoriesTab = lazy(() => import("./components/RepositoriesTab.js"));
+const AchievementsTab = lazy(() => import("./components/AchievementsTab.js"));
+const LeaderboardTab = lazy(() => import("./components/LeaderboardTab.js"));
+const CompareTab = lazy(() => import("./components/CompareTab.js"));
+const ExportTab = lazy(() => import("./components/ExportTab.js"));
+const DeveloperTab = lazy(() => import("./components/DeveloperTab.js"));
 
-import { GitHubProfile } from "./types";
+import { GitHubProfile } from "./types.js";
 
-import { useTheme } from "./hooks/useTheme";
+import { useTheme } from "./hooks/useTheme.js";
 
 type TabId = "dashboard" | "analytics" | "repos" | "achievements" | "leaderboard" | "compare" | "export" | "developer";
 

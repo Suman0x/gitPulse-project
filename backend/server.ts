@@ -2,7 +2,7 @@ import express from "express";
 import http from "http";
 import path from "path";
 import { createServer as createViteServer } from "vite";
-import app from "./app";
+import app from "./app.js";
 
 const START_PORT = Number(process.env.PORT || process.env.DEV_PORT) || 3000;
 const MAX_PORT_RETRIES = 5;

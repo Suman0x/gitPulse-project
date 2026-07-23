@@ -6,7 +6,7 @@ import {
   Sparkles, Award, Cpu, Code2, Clock,
   Send, Loader2, MessageSquare, Terminal, UserCheck, FolderGit2, Star as StarIcon, Link as LinkIcon, Building, FileText, CheckCircle2, ChevronRight, BarChart3, LineChart
 } from "lucide-react";
-import { GitHubProfile } from "../types";
+import { GitHubProfile } from "../types.js";
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area, CartesianGrid } from "recharts";

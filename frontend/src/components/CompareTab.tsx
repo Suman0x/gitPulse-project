@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { toPng } from "html-to-image";
 import QRCode from "react-qr-code";
-import { GitHubProfile } from "../types";
+import { GitHubProfile } from "../types.js";
 
 const PRESET_DUELS = [
   {

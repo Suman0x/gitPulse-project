@@ -5,7 +5,7 @@ import {
   Layers, Calendar, ArrowUpRight, Pin, PinOff,
   Activity, Code2, Sparkles, Copy, Check, Filter, Heart
 } from "lucide-react";
-import { RepositoryData } from "../types";
+import { RepositoryData } from "../types.js";
 
 interface RepositoriesTabProps {
   repos: RepositoryData[];

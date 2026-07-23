@@ -1,0 +1,598 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import "tailwindcss";
+
+@variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  
+  --color-brand-bg: var(--color-brand-bg);
+  --color-brand-surface: var(--color-brand-surface);
+  --color-brand-charcoal: var(--color-brand-charcoal);
+  --color-brand-lime: var(--color-brand-lime);
+  --color-brand-purple: var(--color-brand-purple);
+  --color-brand-text-primary: var(--color-brand-text-primary);
+  --color-brand-text-secondary: var(--color-brand-text-secondary);
+  --color-brand-border: var(--color-brand-border);
+}
+
+:root {
+  --color-brand-bg: #E6E6E6;
+  --color-brand-surface: #F2F2F2;
+  --color-brand-charcoal: #232326;
+  --color-brand-lime: #DCF74B;
+  --color-brand-purple: #B5A6F5;
+  --color-brand-text-primary: #121212;
+  --color-brand-text-secondary: #787878;
+  --color-brand-border: #E6E6E6;
+}
+
+.dark {
+  --color-brand-bg: #0a0a0c;
+  --color-brand-surface: #141418;
+  --color-brand-charcoal: #1d1d24;
+  --color-brand-lime: #DCF74B;
+  --color-brand-purple: #B5A6F5;
+  --color-brand-text-primary: #f8fafc;
+  --color-brand-text-secondary: #94a3b8;
+  --color-brand-border: rgba(255, 255, 255, 0.08);
+}
+
+body {
+  background-color: var(--color-brand-bg);
+  color: var(--color-brand-text-primary);
+  font-family: var(--font-sans);
+  transition: background-color 0.4s ease, color 0.4s ease;
+}
+
+/* Keep-light rules to preserve high-contrast payment QR code readability */
+.dark .keep-light {
+  background-color: #f2f6fa !important;
+  color: #121212 !important;
+  border-color: rgba(35, 35, 38, 0.1) !important;
+}
+.dark .keep-light * {
+  color: inherit;
+}
+.dark .keep-light .bg-white {
+  background-color: #ffffff !important;
+}
+.dark .keep-light .border-neutral-50 {
+  border-color: #fafafa !important;
+}
+.dark .keep-light .border-neutral-100 {
+  border-color: #f5f5f5 !important;
+}
+.dark .keep-light .text-\[\#2c3e50\] {
+  color: #2c3e50 !important;
+}
+.dark .keep-light .text-\[\#34495e\] {
+  color: #34495e !important;
+}
+.dark .keep-light .text-neutral-400 {
+  color: #a3a3a3 !important;
+}
+.dark .keep-light .text-neutral-500 {
+  color: #737373 !important;
+}
+
+/* Global utility rules for perfect dark mode propagation on light mode legacy classes */
+.dark .bg-white {
+  background-color: var(--color-brand-surface) !important;
+}
+
+/* Translucent bg-white overrides to translucent dark overrides */
+.dark .bg-white\/5 { background-color: rgba(255, 255, 255, 0.04) !important; }
+.dark .bg-white\/10 { background-color: rgba(255, 255, 255, 0.08) !important; }
+.dark .bg-white\/20 { background-color: rgba(255, 255, 255, 0.14) !important; }
+.dark .bg-white\/30 { background-color: rgba(255, 255, 255, 0.22) !important; }
+.dark .bg-white\/40 { background-color: rgba(20, 20, 24, 0.4) !important; }
+.dark .bg-white\/50 { background-color: rgba(20, 20, 24, 0.5) !important; }
+.dark .bg-white\/60 { background-color: rgba(20, 20, 24, 0.6) !important; }
+.dark .bg-white\/70 { background-color: rgba(20, 20, 24, 0.75) !important; backdrop-filter: blur(12px) !important; }
+.dark .bg-white\/80 { background-color: rgba(20, 20, 24, 0.85) !important; backdrop-filter: blur(12px) !important; }
+.dark .bg-white\/90 { background-color: rgba(20, 20, 24, 0.92) !important; }
+.dark .bg-white\/95 { background-color: rgba(20, 20, 24, 0.97) !important; }
+
+/* Neutral/Slate/Zinc backgrounds mappings for Dark Mode */
+.dark .bg-neutral-50,
+.dark .bg-slate-50,
+.dark .bg-zinc-50,
+.dark .bg-gray-50 {
+  background-color: #1d1d24 !important; /* Elevated card surface */
+}
+
+.dark .bg-neutral-100,
+.dark .bg-slate-100,
+.dark .bg-zinc-100,
+.dark .bg-gray-100 {
+  background-color: #0c0c0f !important; /* Inset well background */
+}
+
+.dark .bg-neutral-50\/50,
+.dark .bg-slate-50\/50,
+.dark .bg-zinc-50\/50,
+.dark .bg-gray-50\/50 {
+  background-color: rgba(29, 29, 36, 0.5) !important;
+}
+
+.dark .bg-neutral-50\/70,
+.dark .bg-slate-50\/70,
+.dark .bg-zinc-50\/70,
+.dark .bg-gray-50\/70 {
+  background-color: rgba(29, 29, 36, 0.7) !important;
+}
+
+.dark .bg-neutral-50\/80,
+.dark .bg-slate-50\/80,
+.dark .bg-zinc-50\/80,
+.dark .bg-gray-50\/80 {
+  background-color: rgba(29, 29, 36, 0.8) !important;
+}
+
+.dark .bg-neutral-50\/90,
+.dark .bg-slate-50\/90,
+.dark .bg-zinc-50\/90,
+.dark .bg-gray-50\/90 {
+  background-color: rgba(29, 29, 36, 0.9) !important;
+}
+
+.dark .bg-neutral-100\/50,
+.dark .bg-slate-100\/50,
+.dark .bg-zinc-100\/50,
+.dark .bg-gray-100\/50 {
+  background-color: rgba(12, 12, 15, 0.6) !important;
+}
+
+.dark .bg-neutral-100\/80,
+.dark .bg-slate-100\/80,
+.dark .bg-zinc-100\/80,
+.dark .bg-gray-100\/80 {
+  background-color: rgba(12, 12, 15, 0.8) !important;
+}
+
+.dark .bg-neutral-100\/90,
+.dark .bg-slate-100\/90,
+.dark .bg-zinc-100\/90,
+.dark .bg-gray-100\/90 {
+  background-color: rgba(12, 12, 15, 0.9) !important;
+}
+
+.dark .bg-\[\#f2f6fa\] {
+  background-color: #0c0c0f !important; /* recessed well mapping */
+}
+
+.dark .bg-neutral-200,
+.dark .bg-slate-200,
+.dark .bg-zinc-200,
+.dark .bg-gray-200 {
+  background-color: #262632 !important; /* highly elevated or interactive toggle pills */
+}
+
+.dark .bg-neutral-200\/80,
+.dark .bg-slate-200\/80,
+.dark .bg-zinc-200\/80,
+.dark .bg-gray-200\/80 {
+  background-color: rgba(38, 38, 50, 0.8) !important;
+}
+
+.dark .bg-blue-50\/50 {
+  background-color: rgba(59, 130, 246, 0.12) !important;
+}
+.dark .bg-orange-50\/50 {
+  background-color: rgba(249, 115, 22, 0.12) !important;
+}
+
+/* High Contrast Hover overrides & Bulletproof wildcards */
+.dark .hover\:bg-neutral-50:hover,
+.dark .hover\:bg-gray-50:hover,
+.dark .hover\:bg-slate-50:hover,
+.dark .hover\:bg-zinc-50:hover,
+.dark .hover\:bg-neutral-100:hover,
+.dark .hover\:bg-gray-100:hover,
+.dark .hover\:bg-slate-100:hover,
+.dark .hover\:bg-zinc-100:hover,
+.dark .hover\:bg-white:hover,
+.dark [class*="hover:bg-white"]:hover,
+.dark [class*="hover:bg-neutral-50"]:hover,
+.dark [class*="hover:bg-gray-50"]:hover,
+.dark [class*="hover:bg-slate-50"]:hover,
+.dark [class*="hover:bg-zinc-50"]:hover,
+.dark [class*="hover:bg-neutral-100"]:hover,
+.dark [class*="hover:bg-gray-100"]:hover,
+.dark [class*="hover:bg-slate-100"]:hover,
+.dark [class*="hover:bg-zinc-100"]:hover,
+.dark [class*="hover:bg-neutral-200"]:hover,
+.dark [class*="hover:bg-gray-200"]:hover,
+.dark [class*="hover:bg-slate-200"]:hover,
+.dark [class*="hover:bg-zinc-200"]:hover,
+.dark [class*="hover:bg-zinc-350"]:hover,
+.dark [class*="hover:bg-zinc-300"]:hover {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Prevent text turning pitch black or dark gray on hover inside dark mode elements */
+.dark .hover\:text-brand-charcoal:hover,
+.dark .hover\:text-neutral-950:hover,
+.dark .hover\:text-neutral-900:hover,
+.dark .hover\:text-neutral-800:hover,
+.dark .hover\:text-slate-950:hover,
+.dark .hover\:text-slate-900:hover,
+.dark .hover\:text-gray-950:hover,
+.dark .hover\:text-gray-900:hover,
+.dark .hover\:text-zinc-950:hover,
+.dark .hover\:text-zinc-900:hover,
+.dark .hover\:text-black:hover,
+.dark [class*="hover:text-black"]:hover,
+.dark [class*="hover:text-neutral-950"]:hover,
+.dark [class*="hover:text-neutral-900"]:hover,
+.dark [class*="hover:text-zinc-950"]:hover,
+.dark [class*="hover:text-zinc-900"]:hover,
+.dark [class*="hover:text-slate-950"]:hover,
+.dark [class*="hover:text-slate-900"]:hover,
+.dark [class*="hover:text-brand-charcoal"]:hover {
+  color: var(--color-brand-text-primary) !important;
+}
+
+/* Custom premium hover-border glow effect in Dark Mode */
+.dark .hover\:border-zinc-950:hover,
+.dark .hover\:border-neutral-950:hover,
+.dark .hover\:border-black:hover,
+.dark .hover\:border-gray-950:hover,
+.dark .hover\:border-slate-950:hover,
+.dark .hover\:border-zinc-900:hover,
+.dark .hover\:border-zinc-400\/80:hover,
+.dark [class*="hover:border-zinc-950"]:hover,
+.dark [class*="hover:border-neutral-950"]:hover,
+.dark [class*="hover:border-black"]:hover,
+.dark [class*="hover:border-zinc-400"]:hover {
+  border-color: var(--color-brand-lime) !important;
+}
+
+/* Border styles - ensuring containers are neatly defined (including arbitrary opacity classes) */
+.dark .border-neutral-100,
+.dark .border-neutral-200,
+.dark .border-neutral-300,
+.dark .border-slate-100,
+.dark .border-slate-200,
+.dark .border-slate-300,
+.dark .border-gray-100,
+.dark .border-gray-200,
+.dark .border-gray-300,
+.dark .border-zinc-100,
+.dark .border-zinc-200,
+.dark .border-zinc-300,
+.dark .border-brand-border,
+.dark .border-neutral-200\/60,
+.dark .border-neutral-200\/80,
+.dark [class*="border-neutral-100"],
+.dark [class*="border-neutral-200"],
+.dark [class*="border-neutral-300"],
+.dark [class*="border-slate-100"],
+.dark [class*="border-slate-200"],
+.dark [class*="border-slate-300"],
+.dark [class*="border-gray-100"],
+.dark [class*="border-gray-200"],
+.dark [class*="border-gray-300"],
+.dark [class*="border-zinc-100"],
+.dark [class*="border-zinc-200"],
+.dark [class*="border-zinc-300"],
+.dark [class*="border-brand-border"] {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.dark .border-brand-charcoal\/5 { border-color: rgba(255, 255, 255, 0.05) !important; }
+.dark .border-brand-charcoal\/10 { border-color: rgba(255, 255, 255, 0.08) !important; }
+.dark .border-brand-charcoal\/15 { border-color: rgba(255, 255, 255, 0.12) !important; }
+.dark .border-brand-charcoal\/20 { border-color: rgba(255, 255, 255, 0.16) !important; }
+
+/* Dynamic colored badge overrides for exquisite dark mode contrast */
+.dark .bg-indigo-50,
+.dark .bg-indigo-50\/80 {
+  background-color: rgba(99, 102, 241, 0.15) !important;
+  border-color: rgba(99, 102, 241, 0.3) !important;
+}
+.dark .text-indigo-700,
+.dark .text-indigo-600 {
+  color: #818cf8 !important;
+}
+
+.dark .bg-emerald-50,
+.dark .bg-emerald-50\/80 {
+  background-color: rgba(16, 185, 129, 0.15) !important;
+  border-color: rgba(16, 185, 129, 0.3) !important;
+}
+.dark .text-emerald-700,
+.dark .text-emerald-600 {
+  color: #34d399 !important;
+}
+
+.dark .bg-amber-50,
+.dark .bg-amber-50\/80 {
+  background-color: rgba(245, 158, 11, 0.15) !important;
+  border-color: rgba(245, 158, 11, 0.3) !important;
+}
+.dark .text-amber-700,
+.dark .text-amber-600 {
+  color: #fbbf24 !important;
+}
+
+.dark .bg-purple-50,
+.dark .bg-purple-50\/80 {
+  background-color: rgba(168, 85, 247, 0.15) !important;
+  border-color: rgba(168, 85, 247, 0.3) !important;
+}
+.dark .text-purple-700,
+.dark .text-purple-600 {
+  color: #c084fc !important;
+}
+
+/* Contribution Heatmap Purple Levels in Dark Mode */
+.dark .bg-purple-100 {
+  background-color: rgba(168, 85, 247, 0.22) !important;
+  border-color: rgba(168, 85, 247, 0.35) !important;
+}
+.dark .bg-purple-300 {
+  background-color: rgba(168, 85, 247, 0.55) !important;
+  border-color: rgba(168, 85, 247, 0.65) !important;
+}
+.dark .bg-purple-500 {
+  background-color: rgba(168, 85, 247, 0.85) !important;
+  border-color: rgba(168, 85, 247, 0.95) !important;
+}
+
+/* Ensure text inside SOLID bright backgrounds stays highly readable black in dark mode */
+.dark .bg-brand-lime {
+  color: #0c0c0e !important;
+}
+.dark .bg-brand-lime * {
+  color: #0c0c0e !important;
+}
+.dark .bg-brand-purple {
+  color: #0c0c0e !important;
+}
+.dark .bg-brand-purple * {
+  color: #0c0c0e !important;
+}
+.dark .bg-yellow-400,
+.dark .bg-amber-400,
+.dark .bg-lime-400,
+.dark .bg-emerald-400 {
+  color: #0c0c0e !important;
+}
+.dark .bg-yellow-400 *,
+.dark .bg-amber-400 *,
+.dark .bg-lime-400 *,
+.dark .bg-emerald-400 * {
+  color: #0c0c0e !important;
+}
+
+/* High-visibility typography rules & robust wildcards */
+.dark .text-brand-charcoal,
+.dark .text-neutral-950,
+.dark .text-neutral-900,
+.dark .text-neutral-800,
+.dark .text-neutral-700,
+.dark .text-slate-950,
+.dark .text-slate-900,
+.dark .text-slate-800,
+.dark .text-slate-700,
+.dark .text-gray-950,
+.dark .text-gray-900,
+.dark .text-gray-800,
+.dark .text-gray-700,
+.dark .text-zinc-950,
+.dark .text-zinc-900,
+.dark .text-zinc-800,
+.dark .text-zinc-700,
+.dark .text-\[\#2c3e50\],
+.dark .text-\[\#34495e\],
+.dark [class*="text-neutral-950"],
+.dark [class*="text-neutral-900"],
+.dark [class*="text-neutral-800"],
+.dark [class*="text-neutral-700"],
+.dark [class*="text-slate-950"],
+.dark [class*="text-slate-900"],
+.dark [class*="text-slate-800"],
+.dark [class*="text-slate-700"],
+.dark [class*="text-gray-950"],
+.dark [class*="text-gray-900"],
+.dark [class*="text-gray-800"],
+.dark [class*="text-gray-700"],
+.dark [class*="text-zinc-950"],
+.dark [class*="text-zinc-900"],
+.dark [class*="text-zinc-800"],
+.dark [class*="text-zinc-700"],
+.dark [class*="text-brand-charcoal"] {
+  color: var(--color-brand-text-primary) !important;
+}
+
+/* Ensure opacity-modified dark text classes remain bright and legible */
+.dark [class*="text-neutral-950/"],
+.dark [class*="text-neutral-900/"],
+.dark [class*="text-neutral-800/"],
+.dark [class*="text-neutral-700/"],
+.dark [class*="text-slate-950/"],
+.dark [class*="text-slate-900/"],
+.dark [class*="text-slate-800/"],
+.dark [class*="text-slate-700/"],
+.dark [class*="text-zinc-950/"],
+.dark [class*="text-zinc-900/"],
+.dark [class*="text-zinc-800/"],
+.dark [class*="text-zinc-700/"],
+.dark [class*="text-gray-950/"],
+.dark [class*="text-gray-900/"],
+.dark [class*="text-gray-800/"],
+.dark [class*="text-gray-700/"],
+.dark [class*="text-brand-charcoal/"] {
+  color: rgba(248, 250, 252, 0.85) !important;
+}
+
+/* 500-600 grays & secondary brand text overrides */
+.dark .text-neutral-600,
+.dark .text-neutral-500,
+.dark .text-slate-600,
+.dark .text-slate-500,
+.dark .text-gray-600,
+.dark .text-gray-500,
+.dark .text-zinc-600,
+.dark .text-zinc-500,
+.dark .text-brand-text-secondary {
+  color: var(--color-brand-text-secondary) !important;
+}
+
+/* 400 grays & secondary helpers text overrides for dark mode */
+.dark .text-neutral-400,
+.dark .text-slate-400,
+.dark .text-gray-400,
+.dark .text-zinc-400,
+.dark [class*="text-neutral-400"],
+.dark [class*="text-slate-400"],
+.dark [class*="text-gray-400"],
+.dark [class*="text-zinc-400"] {
+  color: rgba(148, 163, 184, 0.75) !important;
+}
+
+/* Ensure secondary grays with opacity are also visible */
+.dark [class*="text-neutral-600/"],
+.dark [class*="text-neutral-500/"],
+.dark [class*="text-neutral-400/"],
+.dark [class*="text-slate-600/"],
+.dark [class*="text-slate-500/"],
+.dark [class*="text-slate-400/"],
+.dark [class*="text-zinc-600/"],
+.dark [class*="text-zinc-500/"],
+.dark [class*="text-zinc-400/"],
+.dark [class*="text-gray-600/"],
+.dark [class*="text-gray-500/"],
+.dark [class*="text-gray-400/"],
+.dark [class*="text-brand-text-secondary/"] {
+  color: rgba(148, 163, 184, 0.65) !important;
+}
+
+/* Input text values & selections in Dark Mode */
+.dark input,
+.dark textarea,
+.dark select {
+  color: #f8fafc !important;
+  background-color: #0c0c0f !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.dark input:focus,
+.dark textarea:focus,
+.dark select:focus {
+  border-color: var(--color-brand-lime) !important;
+  box-shadow: 0 0 0 2px rgba(220, 247, 75, 0.22) !important;
+  outline: none !important;
+}
+
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: rgba(255, 255, 255, 0.35) !important;
+}
+
+/* Ambient shadow drop rules */
+.dark .shadow-2xs,
+.dark .shadow-xs,
+.dark .shadow-sm,
+.dark .shadow-md,
+.dark .shadow-lg,
+.dark .shadow-xl,
+.dark .shadow-2xl {
+  box-shadow: 0 4px 20px 0 rgba(0, 0, 0, 0.55) !important;
+}
+
+/* Charts adjustment in dark mode */
+.dark .recharts-cartesian-grid-horizontal line,
+.dark .recharts-cartesian-grid-vertical line {
+  stroke: #2e2e38 !important;
+}
+.dark .recharts-text {
+  fill: #94a3b8 !important;
+}
+.dark .recharts-legend-item-text {
+  color: #f8fafc !important;
+}
+.dark .recharts-default-tooltip {
+  background-color: #151518 !important;
+  border-color: #2d2d34 !important;
+}
+.dark .recharts-tooltip-item {
+  color: #f8fafc !important;
+}
+.dark .recharts-tooltip-label {
+  color: #f8fafc !important;
+}
+
+/* Hide scrollbars globally across the entire app while retaining full scroll functionality */
+::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+* {
+  -ms-overflow-style: none !important;  /* IE and Edge */
+  scrollbar-width: none !important;  /* Firefox */
+}
+
+/* Text Selection Highlighting in Dark Mode */
+.dark ::selection {
+  background-color: var(--color-brand-lime);
+  color: #0c0c0e;
+}
+.dark ::-moz-selection {
+  background-color: var(--color-brand-lime);
+  color: #0c0c0e;
+}
+
+/* Button & Interactable Focus Outline */
+.dark *:focus-visible {
+  outline-color: var(--color-brand-lime) !important;
+  outline-offset: 2px !important;
+}
+
+/* Divide / HR colors */
+.dark .divide-neutral-100 > :not([hidden]) ~ :not([hidden]),
+.dark .divide-neutral-200 > :not([hidden]) ~ :not([hidden]),
+.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
+.dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+.dark hr {
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+/* Ensure progress fills and active buttons using dark backgrounds stand out brilliantly in Dark Mode */
+.dark .bg-zinc-950:not(.text-brand-lime) {
+  background-color: var(--color-brand-lime) !important;
+  color: #0c0c0e !important;
+  border-color: var(--color-brand-lime) !important;
+}
+.dark .bg-zinc-950:not(.text-brand-lime) * {
+  color: #0c0c0e !important;
+}
+.dark button.bg-zinc-950 {
+  background-color: var(--color-brand-lime) !important;
+  color: #0c0c0e !important;
+  border-color: var(--color-brand-lime) !important;
+}
+.dark button.bg-zinc-950 * {
+  color: #0c0c0e !important;
+}
+.dark .h-full.bg-zinc-950 {
+  background-color: var(--color-brand-lime) !important;
+}
+
+@layer utilities {
+  .hide-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}

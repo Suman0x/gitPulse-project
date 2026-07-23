@@ -1,0 +1,54 @@
+import express from "express";
+import fs from "fs";
+import path from "path";
+import dotenv from "dotenv";
+import compression from "compression";
+import apiRouter from "./routes/api";
+import { initMongoDB, loadDB, saveDB } from "./services/db";
+
+const envPaths = [path.join(process.cwd(), ".env"), path.join(process.cwd(), "..", ".env")];
+const envPath = envPaths.find((p) => fs.existsSync(p));
+dotenv.config({ path: envPath || envPaths[0] });
+
+const app = express();
+
+app.set("trust proxy", 1);
+app.disable("x-powered-by");
+app.use(compression());
+app.use(express.json({ limit: "100kb" }));
+
+// Strict Security Headers & CORS Middleware
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "SAMEORIGIN");
+  res.setHeader("X-XSS-Protection", "1; mode=block");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  res.setHeader(
+    "Content-Security-Policy",
+    "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https: blob:; connect-src 'self' https: ws: wss:;"
+  );
+  next();
+});
+
+// Cold-start database init
+initMongoDB().then(() => {
+  const initialDB = loadDB();
+  saveDB(initialDB);
+});
+
+// API Routes
+app.use("/api", apiRouter);
+
+// Global Error Handler Middleware
+app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  console.error("[Server Error]", err.message || err);
+  res.status(err.status || 500).json({
+    error: process.env.NODE_ENV === "production" 
+      ? "An unexpected internal server error occurred." 
+      : err.message || "Internal server error"
+  });
+});
+
+export default app;

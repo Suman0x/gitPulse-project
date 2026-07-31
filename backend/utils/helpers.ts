@@ -80,7 +80,8 @@ export async function scrapeContributions(username: string) {
       if (cells.length > 0) {
         // Sort by date ascending to ensure correct week ordering in the matrix
         cells.sort((a, b) => a.date.localeCompare(b.date));
-        if (total === 0) total = cells.reduce((sum, c) => sum + c.count, 0);
+        const cellSum = cells.reduce((sum, c) => sum + c.count, 0);
+        if (total === 0 || cellSum > total) total = cellSum;
         return { total, cells };
       }
     }
@@ -125,6 +126,37 @@ export async function scrapeContributions(username: string) {
     }
   } catch (err) {
     console.error(`Error fetching contributions for ${username}:`, err);
+  }
+
+  // Layer 3 Fallback: GitHub Public Events API
+  try {
+    const eventsRes = await fetch(`https://api.github.com/users/${username}/events?per_page=100`, {
+      headers: { "User-Agent": "GitPulse-App" }
+    });
+    if (eventsRes.ok) {
+      const events = await eventsRes.json();
+      if (Array.isArray(events) && events.length > 0) {
+        const dateMap: Record<string, number> = {};
+        for (const ev of events) {
+          if (!ev.created_at) continue;
+          const day = String(ev.created_at).slice(0, 10);
+          dateMap[day] = (dateMap[day] || 0) + 1;
+        }
+        const cells: { date: string; count: number; level: 0 | 1 | 2 | 3 | 4 }[] = [];
+        let total = 0;
+        for (const [date, count] of Object.entries(dateMap)) {
+          const level = (count > 10 ? 4 : count > 5 ? 3 : count > 2 ? 2 : count > 0 ? 1 : 0) as 0 | 1 | 2 | 3 | 4;
+          cells.push({ date, count, level });
+          total += count;
+        }
+        cells.sort((a, b) => a.date.localeCompare(b.date));
+        if (cells.length > 0) {
+          return { total, cells };
+        }
+      }
+    }
+  } catch (evErr) {
+    console.warn("[scrapeContributions] Layer 3 events fallback error:", evErr);
   }
   
   return { total: 0, cells: [] };

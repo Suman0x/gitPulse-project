@@ -184,8 +184,14 @@ export default React.memo(function LeaderboardTab({ currentProfile, onSelectProf
           <div className="h-10 bg-zinc-100 rounded-xl w-full" />
         </div>
       ) : entries.length === 0 ? (
-        <div className="bg-brand-surface border border-brand-border rounded-2xl py-16 text-center text-brand-text-secondary font-mono font-bold shadow-sm">
-          No leaderboard records found. Search profiles on the landing page to populate rankings!
+        <div className="bg-brand-surface border border-brand-border rounded-2xl py-16 px-6 text-center space-y-4 shadow-sm">
+          <p className="text-brand-text-secondary font-mono font-bold">No leaderboard records found. Search profiles on the landing page or refresh to populate rankings!</p>
+          <button
+            onClick={fetchLeaderboard}
+            className="px-4 py-2 bg-brand-charcoal hover:bg-neutral-800 text-white rounded-xl text-xs font-bold transition inline-flex items-center gap-2 cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" /> Refresh Rankings
+          </button>
         </div>
       ) : (
         <div className="space-y-6 md:space-y-8">

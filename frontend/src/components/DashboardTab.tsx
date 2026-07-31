@@ -40,7 +40,7 @@ export default React.memo(function DashboardTab({ profile }: DashboardTabProps) 
     setSendingChat(true);
 
     try {
-      const res = await fetch(`/api/profile/${profile.username}/coach-chat`, {
+      const response = await fetch(`/api/profile/${profile.username}/coach-chat/stream`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -48,12 +48,49 @@ export default React.memo(function DashboardTab({ profile }: DashboardTabProps) 
           history: currentHistory
         })
       });
-      if (res.ok) {
-        const data = await res.json();
-        setMessages(prev => [...prev, { role: "coach", content: data.reply }]);
+
+      if (!response.body) {
+        throw new Error("No response body");
+      }
+
+      // Add initial empty coach message to stream into
+      setMessages(prev => [...prev, { role: "coach", content: "" }]);
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      let partialChunk = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        
+        partialChunk += decoder.decode(value, { stream: true });
+        const lines = partialChunk.split("\n\n");
+        partialChunk = lines.pop() || "";
+
+        for (const line of lines) {
+          if (line.startsWith("data: ")) {
+            try {
+              const json = JSON.parse(line.slice(6));
+              if (json.text) {
+                setMessages(prev => {
+                  const updated = [...prev];
+                  const last = updated[updated.length - 1];
+                  if (last && last.role === "coach") {
+                    updated[updated.length - 1] = {
+                      ...last,
+                      content: last.content + json.text
+                    };
+                  }
+                  return updated;
+                });
+              }
+            } catch (e) {}
+          }
+        }
       }
     } catch (err) {
-      setMessages(prev => [...prev, { role: "coach", content: "Sorry, I couldn't connect right now." }]);
+      setMessages(prev => [...prev, { role: "coach", content: "Sorry, I couldn't connect right now. Please check your network connection." }]);
     } finally {
       setSendingChat(false);
     }

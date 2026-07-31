@@ -46,22 +46,47 @@ export function getDevLevel(score: number) {
 }
 
 export async function scrapeContributions(username: string) {
-  // Primary: Use reliable public GitHub contributions API (works from any IP including cloud)
+  // Primary: jogruber contributions JSON API
+  // API format: { contributions: { "0": { date: "YYYY-MM-DD", count: N, level: N }, ... }, total: { lastYear: N } }
   try {
-    const apiRes = await fetch(`https://github-contributions-api.jogruber.de/v4/${username}?y=last`);
+    const apiRes = await fetch(`https://github-contributions-api.jogruber.de/v4/${username}?y=last`, {
+      headers: { "User-Agent": "GitPulse-App" }
+    });
     if (apiRes.ok) {
       const data = await apiRes.json();
+      const rawContribs = data.contributions || {};
       const cells: { date: string; count: number; level: number }[] = [];
+      
+      // total is returned as { lastYear: number } — extract accordingly
       let total = 0;
-      for (const [date, count] of Object.entries(data.contributions || {})) {
-        const c = Number(count);
-        const level = c === 0 ? 0 : c <= 3 ? 1 : c <= 6 ? 2 : c <= 9 ? 3 : 4;
-        cells.push({ date, count: c, level });
-        total += c;
+      if (data.total && typeof data.total === "object" && data.total.lastYear !== undefined) {
+        total = Number(data.total.lastYear) || 0;
+      } else if (typeof data.total === "number") {
+        total = data.total;
       }
-      if (cells.length > 0) return { total, cells };
+      
+      for (const [_key, entry] of Object.entries(rawContribs)) {
+        // Each entry has shape: { date: "YYYY-MM-DD", count: number, level: number }
+        const entryObj = entry as { date?: string; count?: number; level?: number };
+        const actualDate = entryObj.date;
+        if (!actualDate || !actualDate.includes("-")) continue; // skip entries without valid date
+        const c = Number(entryObj.count ?? 0);
+        const rawLevel = Number(entryObj.level ?? 0);
+        const level = Math.min(4, Math.max(0, rawLevel)) as 0 | 1 | 2 | 3 | 4;
+        if (isNaN(c)) continue;
+        cells.push({ date: actualDate, count: c, level });
+      }
+      
+      if (cells.length > 0) {
+        // Sort by date ascending to ensure correct week ordering in the matrix
+        cells.sort((a, b) => a.date.localeCompare(b.date));
+        if (total === 0) total = cells.reduce((sum, c) => sum + c.count, 0);
+        return { total, cells };
+      }
     }
-  } catch (_) {}
+  } catch (e) {
+    console.warn("[scrapeContributions] jogruber API failed:", e);
+  }
 
   // Fallback: scrape GitHub HTML (may fail on cloud IPs that GitHub blocks)
   try {
@@ -72,7 +97,7 @@ export async function scrapeContributions(username: string) {
     const html = await res.text();
     const regex = /(?:<rect|<td)[^>]*data-date="([^"]+)"[^>]*data-level="([0-9])"/g;
     let match;
-    const cells = [];
+    const cells: { date: string; count: number; level: number }[] = [];
     let total = 0;
     while ((match = regex.exec(html)) !== null) {
       const date = match[1];
@@ -94,11 +119,15 @@ export async function scrapeContributions(username: string) {
       cells.push({ date, level, count });
       total += count;
     }
-    return { total, cells };
+    if (cells.length > 0) {
+      cells.sort((a, b) => a.date.localeCompare(b.date));
+      return { total, cells };
+    }
   } catch (err) {
     console.error(`Error fetching contributions for ${username}:`, err);
-    return { total: 0, cells: [] };
   }
+  
+  return { total: 0, cells: [] };
 }
 
 const rateLimitMap = new Map<string, { count: number; resetTime: number }>();

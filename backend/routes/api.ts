@@ -127,12 +127,17 @@ router.get("/profile/:username", apiLimiter, async (req, res) => {
     const totalCommits = contributionData?.total || githubUser.public_repos * 12;
     const totalPRs = realTotalPRs || Math.max(1, Math.floor(githubUser.public_repos * 1.5 + totalStars * 0.1));
 
-    // Calculate contribution streak (consecutive days with >= 1 commit, working backwards from today)
+    // Calculate contribution streak (consecutive days with >= 1 commit from latest active day)
     let contributionStreak = 0;
     const sortedCells = [...(contributionData?.cells || [])].sort((a, b) => b.date.localeCompare(a.date));
+    let streakStarted = false;
     for (const cell of sortedCells) {
-      if (cell.count > 0) contributionStreak++;
-      else break;
+      if (cell.count > 0) {
+        streakStarted = true;
+        contributionStreak++;
+      } else if (streakStarted) {
+        break;
+      }
     }
 
     const followers = githubUser.followers || 0;
@@ -163,7 +168,7 @@ router.get("/profile/:username", apiLimiter, async (req, res) => {
       updatedAt: new Date().toISOString()
     };
     db.recentSearches = [fullProfile.username, ...db.recentSearches.filter((u) => u.toLowerCase() !== cacheKey)].slice(0, 15);
-    saveDB(db);
+    saveDB(db, cacheKey);
     
     res.json(fullProfile);
   } catch (err: any) {
@@ -188,7 +193,14 @@ router.get("/profile/:username/insight", aiLimiter, async (req, res) => {
   try {
     const ai = new GoogleGenAI({ apiKey });
     const profile = cached.data;
-    const prompt = `Analyze this GitHub profile... Name: ${profile.name}, Followers: ${profile.followers}, Commits: ${profile.totalCommits}`;
+    const prompt = `You are GitPulse Senior Tech Lead AI. Analyze this GitHub profile and provide a concise, high-impact executive code review in Markdown format:
+Developer Name: ${profile.name} (@${profile.username})
+Developer Archetype: ${profile.developerLevel} (Score: ${profile.gitScore} XP)
+Metrics: ${profile.totalCommits} total commits, ${profile.totalPRs} PRs merged, ${profile.totalStars} stars, ${profile.publicRepos} repos.
+Top Languages: ${(profile.topLanguages || []).map((l: any) => `${l.name} (${l.value}%)`).join(", ") || "None"}
+Active Streak: ${profile.contributionStreak || 0} days.
+
+Highlight key technical strengths, potential growth areas, and 3 specific career tips.`;
     
     const response = await retryWithBackoff(() => ai.models.generateContent({
       model: "gemini-flash-lite-latest", contents: prompt
@@ -196,7 +208,7 @@ router.get("/profile/:username/insight", aiLimiter, async (req, res) => {
     
     const insight = response.text || "Insight could not be drawn. Push more commits!";
     cached.data.aiInsight = insight;
-    saveDB(db);
+    saveDB(db, username.toLowerCase());
     res.json({ insight });
   } catch (err: any) {
     console.error("[AI Insight Error]", err?.message || err);
@@ -252,7 +264,11 @@ router.get("/profile/:username/repo/:reponame/insight", aiLimiter, async (req, r
     }
 
     const ai = new GoogleGenAI({ apiKey });
-    const prompt = `You are an elite Tech Lead... Repo: ${reponame}. Files: ${JSON.stringify(fetchedFiles)}`;
+    const prompt = `You are an elite Tech Lead auditing the GitHub repository "${reponame}" owned by "${username}".
+Project files preview:
+${JSON.stringify(fetchedFiles)}
+
+Analyze this repository's code architecture, security risks, potential bugs, and code smells, and return the response matching the specified JSON schema.`;
 
     const response = await retryWithBackoff(() => ai.models.generateContent({
       model: "gemini-flash-lite-latest", contents: prompt,

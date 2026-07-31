@@ -33,6 +33,7 @@ export default React.memo(function DashboardTab({ profile }: DashboardTabProps) 
     e.preventDefault();
     if (!chatInput.trim() || sendingChat) return;
 
+    const currentHistory = [...messages];
     const newMsg = { role: "user" as const, content: chatInput.trim() };
     setMessages(prev => [...prev, newMsg]);
     setChatInput("");
@@ -44,7 +45,7 @@ export default React.memo(function DashboardTab({ profile }: DashboardTabProps) 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: newMsg.content,
-          history: messages
+          history: currentHistory
         })
       });
       if (res.ok) {
@@ -61,6 +62,7 @@ export default React.memo(function DashboardTab({ profile }: DashboardTabProps) 
   // Fetch Gemini AI Insight asynchronously when profile loads
   useEffect(() => {
     let active = true;
+    setAiInsight("");
     const fetchInsight = async () => {
       setLoadingInsight(true);
       try {
@@ -81,7 +83,12 @@ export default React.memo(function DashboardTab({ profile }: DashboardTabProps) 
     return () => { active = false; };
   }, [profile.username]);
 
-  const activeCells = profile.contributionCalendar?.cells || [];
+  const activeCells = useMemo(() => {
+    return (profile.contributionCalendar?.cells || []).filter(c => {
+      const d = new Date(c.date);
+      return !isNaN(d.getTime()) && c.date.includes("-");
+    });
+  }, [profile.contributionCalendar]);
 
   // 1. Dynamic Stats Summary from active cells
   const statsSummary = useMemo(() => {
@@ -199,7 +206,7 @@ export default React.memo(function DashboardTab({ profile }: DashboardTabProps) 
   return (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
       {/* Profile Overview Header */}
-      <div className="bg-white border border-brand-border rounded-2xl md:rounded-[20px] md:rounded-[28px] p-3 md:p-6 shadow-sm flex flex-col md:flex-row items-center md:items-start gap-3 md:p-6">
+      <div className="bg-white border border-brand-border rounded-2xl md:rounded-[28px] p-3 md:p-6 shadow-sm flex flex-col md:flex-row items-center md:items-start gap-3">
         <img loading="lazy" src={profile.avatarUrl} alt={profile.name} className="w-16 h-16 md:w-24 md:h-24 rounded-full border-4 border-brand-lime shadow-md" />
         <div className="flex-1 text-center md:text-left space-y-2">
           <h2 className="text-lg md:text-2xl font-black text-brand-charcoal font-sans">{profile.name} <span className="text-brand-text-secondary text-lg font-medium">@{profile.username}</span></h2>
@@ -437,10 +444,9 @@ export default React.memo(function DashboardTab({ profile }: DashboardTabProps) 
                     <div className="h-3.5" />
                     {/* Weekday Labels list matching cell heights */}
                     <div className="flex flex-col justify-between text-[7px] md:text-[9px] text-zinc-500 font-mono font-bold w-[18px] md:w-5 select-none h-[61px] md:h-[101px] py-[1px]">
-                      <div>Sun</div>
-                      <div>Tue</div>
-                      <div>Thu</div>
-                      <div>Sat</div>
+                      <div>Mon</div>
+                      <div>Wed</div>
+                      <div>Fri</div>
                     </div>
                   </div>
 

@@ -57,12 +57,16 @@ export default React.memo(function LeaderboardTab({ currentProfile, onSelectProf
     // 2. Tier Filter
     if (tierFilter !== "all") {
       result = result.filter((e) => {
-        const levelNumMatch = e.developerLevel.match(/Level\s+(\d+)/i);
-        const level = levelNumMatch ? parseInt(levelNumMatch[1], 10) : 0;
+        const score = e.gitScore || 0;
+        const levelName = (e.developerLevel || "").toLowerCase();
         
-        if (tierFilter === "legendary") return level >= 20;
-        if (tierFilter === "senior") return level >= 10 && level < 20;
-        if (tierFilter === "junior") return level < 10;
+        const isLegendary = levelName.includes("legendary") || score >= 5000;
+        const isSenior = levelName.includes("commander") || levelName.includes("architect") || (score >= 500 && score < 5000);
+        const isJunior = levelName.includes("vanguard") || levelName.includes("apprentice") || score < 500;
+        
+        if (tierFilter === "legendary") return isLegendary;
+        if (tierFilter === "senior") return isSenior && !isLegendary;
+        if (tierFilter === "junior") return isJunior && !isSenior && !isLegendary;
         return true;
       });
     }

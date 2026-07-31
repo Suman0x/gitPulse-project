@@ -42,7 +42,7 @@ export default React.memo(function ExportTab({ profile }: ExportTabProps) {
   const cardRef = useRef<HTMLDivElement>(null);
 
   // Shareable link targeting this exact profile
-  const shareUrl = `${window.location.origin}/?user=${profile.username}`;
+  const shareUrl = `${window.location.origin}${window.location.pathname.replace(/\/$/, "")}/?user=${encodeURIComponent(profile.username)}`;
 
   // Predefined cool badges
   const PRESET_BADGES = [

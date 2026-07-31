@@ -147,7 +147,11 @@ export default React.memo(function AnalyticsTab({ profile }: AnalyticsTabProps) 
 
   // Activity Grid data scoped by timeRange
   const calendarCells = useMemo(() => {
-    const allCells = profile.contributionCalendar?.cells || [];
+    const allCells = (profile.contributionCalendar?.cells || []).filter(c => {
+      // Filter out cells with invalid dates (e.g., numeric index keys from bad API parse)
+      const d = new Date(c.date);
+      return !isNaN(d.getTime()) && c.date.includes("-");
+    });
     if (timeRange === "alltime") return allCells;
     const now = new Date();
     const daysLimit = timeRange === "30days" ? 30 : 180;
@@ -164,13 +168,14 @@ export default React.memo(function AnalyticsTab({ profile }: AnalyticsTabProps) 
     let activeDays = 0;
     let maxDayCommits = 0;
     calendarCells.forEach(c => {
-      totalCommitsInGrid += c.count;
-      if (c.count > 0) activeDays++;
-      if (c.count > maxDayCommits) maxDayCommits = c.count;
+      const count = c.count ?? 0;
+      totalCommitsInGrid += count;
+      if (count > 0) activeDays++;
+      if (count > maxDayCommits) maxDayCommits = count;
     });
     return {
       total: totalCommitsInGrid,
-      activityRate: Math.round((activeDays / calendarCells.length) * 100),
+      activityRate: calendarCells.length > 0 ? Math.round((activeDays / calendarCells.length) * 100) : 0,
       peak: maxDayCommits
     };
   }, [calendarCells]);
@@ -937,7 +942,14 @@ export default React.memo(function AnalyticsTab({ profile }: AnalyticsTabProps) 
 
               {/* Grid Column block */}
               <div className="flex gap-[2.5px] sm:gap-[3.5px] overflow-x-auto py-0.5 flex-1 select-none">
-                {Array.from({ length: calendarCells.length / 7 }).map((_, weekIdx) => {
+                {calendarCells.length === 0 ? (
+                  <div className="flex-1 flex flex-col items-center justify-center text-zinc-400 font-mono text-[9px] sm:text-xs font-bold py-6 gap-2">
+                    <Calendar className="w-7 h-7 text-zinc-300" />
+                    <span>No contribution data available yet.</span>
+                    <span className="text-[8px] text-zinc-300 font-normal">Search a profile to load their contribution history.</span>
+                  </div>
+                ) : (
+                  Array.from({ length: Math.ceil(calendarCells.length / 7) }).map((_, weekIdx) => {
                   // Slice 7 days for each week
                   const weekCells = calendarCells.slice(weekIdx * 7, (weekIdx + 1) * 7);
                   return (
@@ -952,12 +964,14 @@ export default React.memo(function AnalyticsTab({ profile }: AnalyticsTabProps) 
                           "bg-purple-800 border-purple-900 hover:border-purple-950 text-white"  // 4: peak
                         ];
 
+                        const cellCount = cell.count ?? 0;
+
                         const isHighlighted = () => {
                           if (intensityFilter === "all") return true;
-                          if (intensityFilter === "zero") return cell.count === 0;
-                          if (intensityFilter === "low") return cell.count > 0 && cell.count <= 2;
-                          if (intensityFilter === "medium") return cell.count >= 3 && cell.count <= 4;
-                          if (intensityFilter === "high") return cell.count >= 5;
+                          if (intensityFilter === "zero") return cellCount === 0;
+                          if (intensityFilter === "low") return cellCount > 0 && cellCount <= 2;
+                          if (intensityFilter === "medium") return cellCount >= 3 && cellCount <= 4;
+                          if (intensityFilter === "high") return cellCount >= 5;
                           return true;
                         };
 
@@ -967,7 +981,7 @@ export default React.memo(function AnalyticsTab({ profile }: AnalyticsTabProps) 
                           <button
                             key={`cell-${weekIdx}-${dayIdx}`}
                             onClick={() => {
-                              setSelectedCell(isSelected ? null : cell);
+                              setSelectedCell(isSelected ? null : { ...cell, count: cellCount });
                             }}
                             className={`w-full aspect-square rounded-[2px] sm:rounded-[3px] border transition-all duration-150 cursor-pointer relative group flex items-center justify-center ${
                               levelColors[cell.level]
@@ -981,14 +995,15 @@ export default React.memo(function AnalyticsTab({ profile }: AnalyticsTabProps) 
                           >
                             {/* Micro Tooltip */}
                             <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 hidden group-hover:block bg-zinc-950 border border-zinc-800 text-white font-mono text-[9px] px-2 py-1 rounded shadow-lg whitespace-nowrap z-50 pointer-events-none">
-                              {cell.count} commits on {new Date(cell.date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                              {cellCount} commits on {new Date(cell.date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
                             </div>
                           </button>
                         );
                       })}
                     </div>
                   );
-                })}
+                })
+                )}
               </div>
             </div>
 

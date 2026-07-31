@@ -19,8 +19,43 @@ const ExportTab = lazy(() => import("./components/ExportTab.js"));
 const DeveloperTab = lazy(() => import("./components/DeveloperTab.js"));
 
 import { GitHubProfile } from "./types.js";
-
 import { useTheme } from "./hooks/useTheme.js";
+
+class ErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean; error?: Error }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error: Error, errorInfo: any) {
+    console.error("Tab Error Boundary caught an error:", error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="bg-brand-surface border border-brand-border rounded-2xl p-8 text-center space-y-4 max-w-md mx-auto my-10 shadow-lg">
+          <h3 className="text-lg font-extrabold text-brand-text-primary">Something went wrong in this module</h3>
+          <p className="text-xs text-brand-text-secondary">{this.state.error?.message || "An unexpected rendering error occurred."}</p>
+          <button
+            onClick={() => this.setState({ hasError: false })}
+            className="px-4 py-2 bg-brand-charcoal text-white rounded-xl text-xs font-bold hover:bg-neutral-800 transition cursor-pointer"
+          >
+            Reload Module
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 type TabId = "dashboard" | "analytics" | "repos" | "achievements" | "leaderboard" | "compare" | "export" | "developer";
 
@@ -309,13 +344,15 @@ export default function App() {
                 >
                   ← Back to Home / Search
                 </button>
-                <Suspense fallback={<div className="flex justify-center py-20"><span className="w-10 h-10 border-4 border-neutral-800 border-t-brand-lime rounded-full animate-spin"></span></div>}>
-                  <LeaderboardTab 
-                    currentProfile={null} 
-                    onSelectProfile={(user) => handleSearch(user, "dashboard")}
-                    onTabChange={handleTabChange}
-                  />
-                </Suspense>
+                <ErrorBoundary>
+                  <Suspense fallback={<div className="flex justify-center py-20"><span className="w-10 h-10 border-4 border-neutral-800 border-t-brand-lime rounded-full animate-spin"></span></div>}>
+                    <LeaderboardTab 
+                      currentProfile={null} 
+                      onSelectProfile={(user) => handleSearch(user, "dashboard")}
+                      onTabChange={handleTabChange}
+                    />
+                  </Suspense>
+                </ErrorBoundary>
               </div>
             ) : currentTab === "compare" ? (
               <div className="flex-1 px-3 md:px-6 py-4 md:py-8 max-w-5xl mx-auto w-full mt-16 space-y-4">
@@ -325,9 +362,11 @@ export default function App() {
                 >
                   ← Back to Home / Search
                 </button>
-                <Suspense fallback={<div className="flex justify-center py-20"><span className="w-10 h-10 border-4 border-neutral-800 border-t-brand-lime rounded-full animate-spin"></span></div>}>
-                  <CompareTab />
-                </Suspense>
+                <ErrorBoundary>
+                  <Suspense fallback={<div className="flex justify-center py-20"><span className="w-10 h-10 border-4 border-neutral-800 border-t-brand-lime rounded-full animate-spin"></span></div>}>
+                    <CompareTab />
+                  </Suspense>
+                </ErrorBoundary>
               </div>
             ) : (
               /* Landing Hero Dashboard Console */
@@ -627,22 +666,24 @@ export default function App() {
                     exit={{ opacity: 0, y: -10 }}
                     transition={{ duration: 0.25 }}
                   >
-                    <Suspense fallback={<div className="flex justify-center py-20"><span className="w-10 h-10 border-4 border-neutral-800 border-t-brand-lime rounded-full animate-spin"></span></div>}>
-                      {currentTab === "dashboard" && <DashboardTab profile={profile} />}
-                      {currentTab === "analytics" && <AnalyticsTab profile={profile} />}
-                      {currentTab === "repos" && <RepositoriesTab repos={profile.repositories || []} username={profile.username} />}
-                      {currentTab === "achievements" && <AchievementsTab profile={profile} />}
-                      {currentTab === "leaderboard" && (
-                        <LeaderboardTab 
-                          currentProfile={profile} 
-                          onSelectProfile={(user) => handleSearch(user, "dashboard")}
-                          onTabChange={handleTabChange}
-                        />
-                      )}
-                      {currentTab === "compare" && <CompareTab />}
-                      {currentTab === "export" && <ExportTab profile={profile} />}
-                      {currentTab === "developer" && <DeveloperTab />}
-                    </Suspense>
+                    <ErrorBoundary>
+                      <Suspense fallback={<div className="flex justify-center py-20"><span className="w-10 h-10 border-4 border-neutral-800 border-t-brand-lime rounded-full animate-spin"></span></div>}>
+                        {currentTab === "dashboard" && <DashboardTab profile={profile} />}
+                        {currentTab === "analytics" && <AnalyticsTab profile={profile} />}
+                        {currentTab === "repos" && <RepositoriesTab repos={profile.repositories || []} username={profile.username} />}
+                        {currentTab === "achievements" && <AchievementsTab profile={profile} />}
+                        {currentTab === "leaderboard" && (
+                          <LeaderboardTab 
+                            currentProfile={profile} 
+                            onSelectProfile={(user) => handleSearch(user, "dashboard")}
+                            onTabChange={handleTabChange}
+                          />
+                        )}
+                        {currentTab === "compare" && <CompareTab />}
+                        {currentTab === "export" && <ExportTab profile={profile} />}
+                        {currentTab === "developer" && <DeveloperTab />}
+                      </Suspense>
+                    </ErrorBoundary>
                   </motion.div>
                 </AnimatePresence>
               </div>

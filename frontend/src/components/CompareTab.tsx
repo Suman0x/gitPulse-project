@@ -90,7 +90,7 @@ export default React.memo(function CompareTab() {
     return () => observer.disconnect();
   }, [profile1, profile2]);
 
-  const handleFetch = async (uNum: 1 | 2, username: string) => {
+  const handleFetch = React.useCallback(async (uNum: 1 | 2, username: string) => {
     const cleanUser = username.trim();
     if (!cleanUser) return;
 
@@ -131,7 +131,7 @@ export default React.memo(function CompareTab() {
         setLoading2(false);
       }
     }
-  };
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -146,7 +146,7 @@ export default React.memo(function CompareTab() {
       setUser2(u2Param);
       handleFetch(2, u2Param);
     }
-  }, []);
+  }, [handleFetch]);
 
   // Update URL search parameters when profiles change
   useEffect(() => {

@@ -217,18 +217,6 @@ The server will run on `http://localhost:3000` (or `process.env.PORT`).
 
 ---
 
-## ☁️ Deployment Guide
-
-### Deploying to Vercel
-
-GitPulse is configured for zero-config Vercel serverless deployment via `vercel.json` and `api/index.ts`:
-
-1. Push your repository to GitHub.
-2. Import the project into your [Vercel Dashboard](https://vercel.com).
-3. Set the Environment Variables (`GEMINI_API_KEY`, `GITHUB_TOKEN`, `MONGODB_URI`) in your Vercel Project Settings.
-4. Click **Deploy**.
-
----
 
 ## 📄 License
 

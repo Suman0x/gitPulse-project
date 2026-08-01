@@ -87,16 +87,20 @@ export default React.memo(function LeaderboardTab({ currentProfile, onSelectProf
     return result;
   }, [entries, searchQuery, sortBy, sortOrder, tierFilter]);
 
-  // Overall overall podium top 3 sorted strictly by gitScore
+  // Top 3 Podium dynamically sorted by active sortBy metric
   const podiumData = useMemo(() => {
     if (entries.length === 0) return { r1: null, r2: null, r3: null };
-    const overallSorted = [...entries].sort((a, b) => b.gitScore - a.gitScore);
+    const overallSorted = [...entries].sort((a, b) => {
+      const valA = typeof a[sortBy] === "number" ? a[sortBy] : parseFloat(a[sortBy] as any) || 0;
+      const valB = typeof b[sortBy] === "number" ? b[sortBy] : parseFloat(b[sortBy] as any) || 0;
+      return valB - valA;
+    });
     return {
       r1: overallSorted[0] || null,
       r2: overallSorted[1] || null,
       r3: overallSorted[2] || null,
     };
-  }, [entries]);
+  }, [entries, sortBy]);
 
   // Find where the currently active profile stands
   const myStanding = useMemo(() => {
@@ -335,8 +339,8 @@ export default React.memo(function LeaderboardTab({ currentProfile, onSelectProf
                 <span className="text-brand-text-secondary text-[7.5px] md:text-xs font-mono font-semibold mb-1.5 md:mb-3 line-clamp-1 truncate block max-w-full">@{podiumData.r2.username}</span>
 
                 <div className="bg-neutral-100 border border-brand-border rounded-md md:rounded-xl px-1.5 py-0.5 md:px-3 md:py-1 font-mono text-[7px] md:text-xs flex items-center gap-0.5 md:gap-1 font-bold">
-                  <span className="text-brand-purple font-black">{podiumData.r2.gitScore.toLocaleString()}</span>
-                  <span className="text-[7.5px] md:text-[10px] text-brand-text-secondary">PULSE</span>
+                  <span className="text-brand-purple font-black">{(podiumData.r2[sortBy] || 0).toLocaleString()}</span>
+                  <span className="text-[7.5px] md:text-[10px] text-brand-text-secondary uppercase">{sortBy === "gitScore" ? "PULSE" : sortBy === "totalStars" ? "STARS" : "FOLLOWERS"}</span>
                 </div>
               </motion.div>
             )}
@@ -371,8 +375,8 @@ export default React.memo(function LeaderboardTab({ currentProfile, onSelectProf
 
                 <div className="bg-brand-charcoal text-brand-lime border border-neutral-800 rounded-md md:rounded-xl px-1.5 py-0.5 md:px-4 md:py-1.5 font-mono text-[7px] md:text-sm shadow-sm flex items-center gap-0.5 md:gap-1 font-bold">
                   <Zap className="w-2 md:w-3.5 h-2 md:h-3.5 text-brand-lime fill-current" />
-                  <span className="text-brand-lime font-black">{podiumData.r1.gitScore.toLocaleString()}</span>
-                  <span className="hidden sm:inline text-[9px] text-neutral-400 font-bold ml-0.5">PULSE</span>
+                  <span className="text-brand-lime font-black">{(podiumData.r1[sortBy] || 0).toLocaleString()}</span>
+                  <span className="hidden sm:inline text-[9px] text-neutral-400 font-bold ml-0.5 uppercase">{sortBy === "gitScore" ? "PULSE" : sortBy === "totalStars" ? "STARS" : "FOLLOWERS"}</span>
                 </div>
               </motion.div>
             )}
@@ -405,8 +409,8 @@ export default React.memo(function LeaderboardTab({ currentProfile, onSelectProf
                 <span className="text-brand-text-secondary text-[7.5px] md:text-xs font-mono font-semibold mb-1.5 md:mb-3 line-clamp-1 truncate block max-w-full">@{podiumData.r3.username}</span>
 
                 <div className="bg-neutral-100 border border-brand-border rounded-md md:rounded-xl px-1.5 py-0.5 md:px-3 md:py-1 font-mono text-[7px] md:text-xs flex items-center gap-0.5 md:gap-1 font-bold">
-                  <span className="text-brand-purple font-black">{podiumData.r3.gitScore.toLocaleString()}</span>
-                  <span className="text-[7.5px] md:text-[10px] text-brand-text-secondary">PULSE</span>
+                  <span className="text-brand-purple font-black">{(podiumData.r3[sortBy] || 0).toLocaleString()}</span>
+                  <span className="text-[7.5px] md:text-[10px] text-brand-text-secondary uppercase">{sortBy === "gitScore" ? "PULSE" : sortBy === "totalStars" ? "STARS" : "FOLLOWERS"}</span>
                 </div>
               </motion.div>
             )}

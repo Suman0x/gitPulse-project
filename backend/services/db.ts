@@ -120,6 +120,37 @@ export async function initMongoDB() {
   }
 }
 
+let lastMongoSyncTime = 0;
+
+export async function fetchLatestLeaderboardFromDB(): Promise<Record<string, LeaderboardEntry>> {
+  if (mongoDb && Date.now() - lastMongoSyncTime > 15000) {
+    try {
+      const metaColl = mongoDb.collection("appMeta");
+      const metaData = await metaColl.findOne({ _id: "main_meta" as any });
+      if (metaData && metaData.leaderboard) {
+        const merged = { ...metaData.leaderboard, ...inMemoryDB.leaderboard };
+        inMemoryDB.leaderboard = trimLeaderboard(merged, MAX_LEADERBOARD_COUNT);
+        lastMongoSyncTime = Date.now();
+      }
+    } catch (e) {
+      // Ignore transient query error and use inMemoryDB
+    }
+  }
+  return inMemoryDB.leaderboard;
+}
+
+export function getStaleLeaderboardUsernames(maxAgeMs: number = 21600000): string[] {
+  const now = Date.now();
+  const stale: string[] = [];
+  for (const entry of Object.values(inMemoryDB.leaderboard)) {
+    const updated = new Date(entry.updatedAt || 0).getTime();
+    if (isNaN(updated) || now - updated > maxAgeMs) {
+      stale.push(entry.username);
+    }
+  }
+  return stale;
+}
+
 export function loadDB(): LocalDB {
   if (!inMemoryDB.leaderboard || !inMemoryDB.recentSearches || !inMemoryDB.profilesCache) {
     inMemoryDB = createDefaultDB();
@@ -136,6 +167,8 @@ export function saveDB(db: LocalDB, modifiedProfileKey?: string) {
     recentSearches: db.recentSearches || [],
     profilesCache: db.profilesCache || {}
   };
+
+  lastMongoSyncTime = Date.now();
 
   if (mongoDb) {
     const metaColl = mongoDb.collection("appMeta");
@@ -181,4 +214,5 @@ export function upsertLeaderboardEntry(entry: LeaderboardEntry): LeaderboardEntr
 
   return Object.values(db.leaderboard).sort((a, b) => (a.rank || 999) - (b.rank || 999));
 }
+
 

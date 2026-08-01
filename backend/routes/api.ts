@@ -9,19 +9,35 @@ import {
   scrapeContributions, 
   createRateLimiter 
 } from "../utils/helpers.js";
-import { loadDB, saveDB, upsertLeaderboardEntry, trimLeaderboard, isMongoDBConnected, MAX_LEADERBOARD_COUNT } from "../services/db.js";
+import { 
+  loadDB, 
+  saveDB, 
+  upsertLeaderboardEntry, 
+  trimLeaderboard, 
+  isMongoDBConnected, 
+  MAX_LEADERBOARD_COUNT,
+  fetchLatestLeaderboardFromDB,
+  getStaleLeaderboardUsernames
+} from "../services/db.js";
 
 const router = Router();
 const apiLimiter = createRateLimiter(100, 60000, "api");
 const aiLimiter = createRateLimiter(20, 60000, "ai");
 
+let tokenIndex = 0;
 function getGitHubHeaders(): Record<string, string> {
   const headers: Record<string, string> = {
     "User-Agent": "GitPulse-App",
     "Accept": "application/vnd.github.v3+json"
   };
-  const token = process.env.GITHUB_TOKEN;
-  if (token) {
+  
+  // Support single or multiple comma-separated GitHub tokens for high API throughput & rate-limit resilience
+  const rawTokens = process.env.GITHUB_TOKENS || process.env.GITHUB_TOKEN || "";
+  const tokens = rawTokens.split(",").map(t => t.trim()).filter(Boolean);
+  
+  if (tokens.length > 0) {
+    const token = tokens[tokenIndex % tokens.length];
+    tokenIndex = (tokenIndex + 1) % tokens.length;
     if (token.startsWith("github_pat_") || token.startsWith("ghp_") || token.startsWith("gho_")) {
       headers["Authorization"] = `Bearer ${token}`;
     } else {
@@ -195,8 +211,9 @@ router.get("/recent", (req, res) => {
 });
 
 router.get("/leaderboard", async (req, res) => {
-  const db = loadDB();
-  let sortedMap = trimLeaderboard(db.leaderboard, MAX_LEADERBOARD_COUNT);
+  // Sync live multi-instance MongoDB state with 15s TTL cache
+  const lbMap = await fetchLatestLeaderboardFromDB();
+  let sortedMap = trimLeaderboard(lbMap, MAX_LEADERBOARD_COUNT);
   let list = Object.values(sortedMap).sort((a, b) => (a.rank || 999) - (b.rank || 999));
   
   if (list.length < 3) {
@@ -207,8 +224,8 @@ router.get("/leaderboard", async (req, res) => {
         await fetchGitHubProfile(u);
       } catch (e) {}
     }
-    const freshDb = loadDB();
-    sortedMap = trimLeaderboard(freshDb.leaderboard, MAX_LEADERBOARD_COUNT);
+    const freshLbMap = await fetchLatestLeaderboardFromDB();
+    sortedMap = trimLeaderboard(freshLbMap, MAX_LEADERBOARD_COUNT);
     list = Object.values(sortedMap).sort((a, b) => (a.rank || 999) - (b.rank || 999));
   }
 
@@ -222,6 +239,28 @@ router.get("/leaderboard", async (req, res) => {
   }
 
   res.json(list);
+});
+
+// Endpoint to trigger background auto-refresh of stale leaderboard profiles
+router.post("/leaderboard/refresh", async (req, res) => {
+  const staleUsernames = getStaleLeaderboardUsernames(21600000); // 6 hours
+  let refreshedCount = 0;
+  
+  // Non-blocking asynchronous refresh for up to 5 stale accounts per call
+  const targetBatch = staleUsernames.slice(0, 5);
+  for (const u of targetBatch) {
+    try {
+      await fetchGitHubProfile(u);
+      refreshedCount++;
+    } catch (e) {}
+  }
+
+  res.json({
+    status: "ok",
+    staleFound: staleUsernames.length,
+    refreshed: refreshedCount,
+    message: `Refreshed ${refreshedCount} stale global leaderboard profile(s).`
+  });
 });
 
 router.get("/leaderboard/rank/:username", (req, res) => {

@@ -17,7 +17,8 @@ import {
   isMongoDBConnected, 
   MAX_LEADERBOARD_COUNT,
   fetchLatestLeaderboardFromDB,
-  getStaleLeaderboardUsernames
+  getStaleLeaderboardUsernames,
+  fetchProfileFromMongoDB
 } from "../services/db.js";
 
 const router = Router();
@@ -50,7 +51,16 @@ function getGitHubHeaders(): Record<string, string> {
 export async function fetchGitHubProfile(username: string) {
   const db = loadDB();
   const cacheKey = username.toLowerCase();
-  const cached = db.profilesCache[cacheKey];
+  let cached = db.profilesCache[cacheKey];
+
+  // Dynamically load profile from MongoDB Atlas if not in memory
+  if (!cached && isMongoDBConnected()) {
+    const mongoCached = await fetchProfileFromMongoDB(cacheKey);
+    if (mongoCached) {
+      db.profilesCache[cacheKey] = mongoCached;
+      cached = mongoCached;
+    }
+  }
 
   if (cached && Date.now() - cached.cachedAt < 36e5) {
     return cached.data;
@@ -211,20 +221,21 @@ router.get("/recent", (req, res) => {
 });
 
 router.get("/leaderboard", async (req, res) => {
-  // Sync live multi-instance MongoDB state with 15s TTL cache
+  // Sync live database / local state
   const lbMap = await fetchLatestLeaderboardFromDB();
   let sortedMap = trimLeaderboard(lbMap, MAX_LEADERBOARD_COUNT);
   let list = Object.values(sortedMap).sort((a, b) => (a.rank || 999) - (b.rank || 999));
   
   const seedUsernames = ["torvalds", "gaearon", "yyx990803", "sindresorhus", "Suman0x", "ry", "tj", "defunkt", "octocat"];
-  const missingSeeds = seedUsernames.filter(u => !lbMap[u.toLowerCase()]);
   
-  if (list.length < 8 || missingSeeds.length > 0) {
-    // Seed real initial profiles from live GitHub API if cold database or missing featured profiles
-    for (const u of (missingSeeds.length > 0 ? missingSeeds : seedUsernames)) {
-      try {
-        await fetchGitHubProfile(u);
-      } catch (e) {}
+  // Seed initial profiles only when database is cold / empty (< 8 entries)
+  if (list.length < 8) {
+    for (const u of seedUsernames) {
+      if (!lbMap[u.toLowerCase()]) {
+        try {
+          await fetchGitHubProfile(u);
+        } catch (e) {}
+      }
     }
     const freshLbMap = await fetchLatestLeaderboardFromDB();
     sortedMap = trimLeaderboard(freshLbMap, MAX_LEADERBOARD_COUNT);

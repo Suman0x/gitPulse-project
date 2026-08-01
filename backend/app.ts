@@ -32,10 +32,14 @@ app.use((req, res, next) => {
   next();
 });
 
-// Cold-start database init
-initMongoDB().then(async () => {
+// Cold-start database init with MongoDB connection guarantee
+initMongoDB(3, 1500).then(async (connected) => {
   const initialDB = loadDB();
   saveDB(initialDB);
+  
+  if (connected) {
+    console.log("[GitPulse] MongoDB Atlas database active. All user profiles and leaderboard entries are persisted in real time.");
+  }
   
   // Seed featured profiles into database on startup if missing
   const seedUsernames = ["torvalds", "gaearon", "yyx990803", "sindresorhus", "Suman0x", "ry", "tj", "defunkt", "octocat"];

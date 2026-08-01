@@ -39,7 +39,7 @@ export function trimLeaderboard(
     return b.totalStars - a.totalStars;
   });
 
-  // Cap at max 100 entries and assign calculated rank
+  // Cap at max count and assign calculated rank
   const trimmedEntries = entries.slice(0, maxCount).map((entry, idx) => ({
     ...entry,
     rank: idx + 1
@@ -78,17 +78,26 @@ export function isMongoDBConnected(): boolean {
   return mongoDb !== null;
 }
 
-export async function initMongoDB() {
+export async function initMongoDB(retries = 3, delayMs = 1500): Promise<boolean> {
   const uri = getFormattedUri();
   if (!uri) {
-    console.log("[Database] Local persistent mode active (MONGODB_URI not set).");
-    return;
+    console.log("[Database] Local in-memory mode active (MONGODB_URI not configured). Set MONGODB_URI to persist profiles dynamically in MongoDB Atlas.");
+    return false;
   }
 
   try {
-    mongoClient = new MongoClient(uri, { serverSelectionTimeoutMS: 2500 });
+    mongoClient = new MongoClient(uri, { 
+      serverSelectionTimeoutMS: 5000,
+      connectTimeoutMS: 5000,
+      maxPoolSize: 10,
+      minPoolSize: 1,
+      retryWrites: true
+    });
     await mongoClient.connect();
     mongoDb = mongoClient.db("gitpulse");
+
+    // Ping to verify connection health
+    await mongoDb.command({ ping: 1 });
     console.log("[Database] Connected to MongoDB Atlas successfully.");
 
     const metaColl = mongoDb.collection("appMeta");
@@ -98,13 +107,33 @@ export async function initMongoDB() {
     const profilesList = await profilesColl.find({}).toArray();
 
     const mongoProfilesCache: Record<string, { data: any; cachedAt: number }> = {};
+    const mongoLBFromProfiles: Record<string, LeaderboardEntry> = {};
+
     for (const item of profilesList) {
       if (item._id && item.data) {
-        mongoProfilesCache[String(item._id)] = { data: item.data, cachedAt: item.cachedAt || Date.now() };
+        const key = String(item._id).toLowerCase();
+        mongoProfilesCache[key] = { data: item.data, cachedAt: item.cachedAt || Date.now() };
+        
+        const p = item.data;
+        if (p && p.username) {
+          mongoLBFromProfiles[key] = {
+            username: p.username,
+            name: p.name || p.username,
+            avatarUrl: p.avatarUrl,
+            gitScore: p.gitScore || 0,
+            developerLevel: p.developerLevel || "Vanguard",
+            followers: p.followers || 0,
+            totalStars: p.totalStars || 0,
+            updatedAt: item.cachedAt ? new Date(item.cachedAt).toISOString() : new Date().toISOString(),
+            publicRepos: p.publicRepos || 0,
+            totalCommits: p.totalCommits || 0,
+            topLanguage: (p.topLanguages && p.topLanguages[0]) ? p.topLanguages[0].name : "JavaScript"
+          };
+        }
       }
     }
 
-    const mergedLeaderboard = { ...(metaData?.leaderboard || {}), ...inMemoryDB.leaderboard };
+    const mergedLeaderboard = { ...(metaData?.leaderboard || {}), ...mongoLBFromProfiles, ...inMemoryDB.leaderboard };
     const trimmedLeaderboard = trimLeaderboard(mergedLeaderboard, MAX_LEADERBOARD_COUNT);
 
     inMemoryDB = {
@@ -112,31 +141,77 @@ export async function initMongoDB() {
       recentSearches: Array.from(new Set([...(metaData?.recentSearches || []), ...inMemoryDB.recentSearches])).slice(0, 15),
       profilesCache: { ...mongoProfilesCache, ...inMemoryDB.profilesCache }
     };
-    console.log(`[Database] Loaded real-time global leaderboard (${Object.keys(trimmedLeaderboard).length}/${MAX_LEADERBOARD_COUNT} entries) from MongoDB Atlas.`);
+    console.log(`[Database] Loaded real-time global leaderboard (${Object.keys(trimmedLeaderboard).length}/${MAX_LEADERBOARD_COUNT} entries) & ${Object.keys(mongoProfilesCache).length} full profiles from MongoDB Atlas.`);
+    return true;
   } catch (err: any) {
     mongoClient = null;
     mongoDb = null;
-    console.log("[Database] Real-time MongoDB fallback mode active.");
+    if (retries > 0) {
+      console.warn(`[Database] MongoDB connection attempt failed (${err?.message || err}). Retrying in ${delayMs}ms... (${retries} retries left)`);
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+      return initMongoDB(retries - 1, delayMs * 1.5);
+    }
+    console.error("[Database Warning] Could not connect to MongoDB Atlas after multiple retries. Using fallback mode.");
+    return false;
   }
 }
 
 let lastMongoSyncTime = 0;
 
 export async function fetchLatestLeaderboardFromDB(): Promise<Record<string, LeaderboardEntry>> {
-  if (mongoDb && Date.now() - lastMongoSyncTime > 15000) {
+  if (mongoDb && Date.now() - lastMongoSyncTime > 10000) {
     try {
       const metaColl = mongoDb.collection("appMeta");
       const metaData = await metaColl.findOne({ _id: "main_meta" as any });
-      if (metaData && metaData.leaderboard) {
-        const merged = { ...metaData.leaderboard, ...inMemoryDB.leaderboard };
-        inMemoryDB.leaderboard = trimLeaderboard(merged, MAX_LEADERBOARD_COUNT);
-        lastMongoSyncTime = Date.now();
+
+      const profilesColl = mongoDb.collection("profiles");
+      const profilesList = await profilesColl.find({}).toArray();
+
+      const mongoLB: Record<string, LeaderboardEntry> = { ...(metaData?.leaderboard || {}) };
+
+      for (const item of profilesList) {
+        if (item.data && item.data.username) {
+          const key = String(item.data.username).toLowerCase();
+          const p = item.data;
+          mongoLB[key] = {
+            username: p.username,
+            name: p.name || p.username,
+            avatarUrl: p.avatarUrl,
+            gitScore: p.gitScore || 0,
+            developerLevel: p.developerLevel || "Vanguard",
+            followers: p.followers || 0,
+            totalStars: p.totalStars || 0,
+            updatedAt: item.cachedAt ? new Date(item.cachedAt).toISOString() : new Date().toISOString(),
+            publicRepos: p.publicRepos || 0,
+            totalCommits: p.totalCommits || 0,
+            topLanguage: (p.topLanguages && p.topLanguages[0]) ? p.topLanguages[0].name : "JavaScript"
+          };
+        }
       }
+
+      const merged = { ...mongoLB, ...inMemoryDB.leaderboard };
+      inMemoryDB.leaderboard = trimLeaderboard(merged, MAX_LEADERBOARD_COUNT);
+      lastMongoSyncTime = Date.now();
     } catch (e) {
       // Ignore transient query error and use inMemoryDB
     }
   }
   return inMemoryDB.leaderboard;
+}
+
+export async function fetchProfileFromMongoDB(usernameKey: string): Promise<{ data: any; cachedAt: number } | null> {
+  if (mongoDb) {
+    try {
+      const profilesColl = mongoDb.collection("profiles");
+      const doc = await profilesColl.findOne({ _id: usernameKey as any });
+      if (doc && doc.data) {
+        return { data: doc.data, cachedAt: doc.cachedAt || Date.now() };
+      }
+    } catch (e) {
+      console.error("[MongoDB Profile Fetch Error]", e);
+    }
+  }
+  return null;
 }
 
 export function getStaleLeaderboardUsernames(maxAgeMs: number = 21600000): string[] {
@@ -159,7 +234,7 @@ export function loadDB(): LocalDB {
 }
 
 export function saveDB(db: LocalDB, modifiedProfileKey?: string) {
-  // Always trim leaderboard to MAX_LEADERBOARD_COUNT (100) before saving
+  // Always trim leaderboard to MAX_LEADERBOARD_COUNT before saving
   const trimmedLB = trimLeaderboard(db.leaderboard || {}, MAX_LEADERBOARD_COUNT);
 
   inMemoryDB = {
@@ -183,7 +258,7 @@ export function saveDB(db: LocalDB, modifiedProfileKey?: string) {
       const value = inMemoryDB.profilesCache[modifiedProfileKey];
       profilesColl.updateOne(
         { _id: modifiedProfileKey as any },
-        { $set: { data: value.data, cachedAt: value.cachedAt } },
+        { $set: { data: value.data, cachedAt: value.cachedAt, updatedAt: new Date().toISOString() } },
         { upsert: true }
       ).catch((err: any) => console.error("[MongoDB Profile Save Warning]", err?.message || err));
     }
@@ -193,26 +268,32 @@ export function saveDB(db: LocalDB, modifiedProfileKey?: string) {
 export function upsertLeaderboardEntry(entry: LeaderboardEntry): LeaderboardEntry[] {
   const db = loadDB();
   const key = entry.username.toLowerCase();
+  const existing = db.leaderboard[key];
   
+  // Protect existing metrics against downgrades caused by partial API failures or rate limits
+  const newGitScore = Math.max(entry.gitScore || 0, existing?.gitScore || 0);
+  const totalStars = Math.max(entry.totalStars || 0, existing?.totalStars || 0);
+  const totalCommits = Math.max(entry.totalCommits || 0, existing?.totalCommits || 0);
+  const publicRepos = Math.max(entry.publicRepos || 0, existing?.publicRepos || 0);
+  const followers = Math.max(entry.followers || 0, existing?.followers || 0);
+
   db.leaderboard[key] = {
     username: entry.username,
-    name: entry.name || entry.username,
-    avatarUrl: entry.avatarUrl,
-    gitScore: entry.gitScore || 0,
-    developerLevel: entry.developerLevel || "Vanguard",
-    followers: entry.followers || 0,
-    totalStars: entry.totalStars || 0,
+    name: entry.name || existing?.name || entry.username,
+    avatarUrl: entry.avatarUrl || existing?.avatarUrl || "",
+    gitScore: newGitScore,
+    developerLevel: (entry.developerLevel && newGitScore === entry.gitScore) ? entry.developerLevel : (existing?.developerLevel || entry.developerLevel || "Vanguard"),
+    followers: followers,
+    totalStars: totalStars,
     updatedAt: new Date().toISOString(),
-    publicRepos: entry.publicRepos || 0,
-    totalCommits: entry.totalCommits || 0,
-    topLanguage: entry.topLanguage || "JavaScript"
+    publicRepos: publicRepos,
+    totalCommits: totalCommits,
+    topLanguage: entry.topLanguage || existing?.topLanguage || "JavaScript"
   };
 
-  // Trim to top 100 global
+  // Trim to top global max cap
   db.leaderboard = trimLeaderboard(db.leaderboard, MAX_LEADERBOARD_COUNT);
   saveDB(db);
 
   return Object.values(db.leaderboard).sort((a, b) => (a.rank || 999) - (b.rank || 999));
 }
-
-

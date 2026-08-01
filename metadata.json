@@ -1,6 +1,0 @@
-{
-  "name": "GitPulse",
-  "description": "A premium GitHub Analytics Dashboard featuring comprehensive developer statistics, repository insights, coding activity, gamified achievements, and global leaderboard rankings.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

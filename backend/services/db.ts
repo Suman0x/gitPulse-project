@@ -24,7 +24,7 @@ export interface LocalDB {
   profilesCache: Record<string, { data: any; cachedAt: number }>;
 }
 
-export const MAX_LEADERBOARD_COUNT = 100;
+export const MAX_LEADERBOARD_COUNT = 500;
 
 export function trimLeaderboard(
   leaderboard: Record<string, LeaderboardEntry>,

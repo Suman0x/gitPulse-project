@@ -166,11 +166,11 @@ export default React.memo(function LeaderboardTab({ currentProfile, onSelectProf
             <div className="flex items-center gap-2">
               <h2 className="text-lg md:text-xl font-black text-brand-charcoal font-sans">Global All-Time Leaderboard</h2>
               <span className="bg-emerald-500/10 text-emerald-600 border border-emerald-500/30 text-[8px] md:text-[9.5px] font-mono px-2 py-0.5 rounded-full font-bold flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> LIVE DB (TOP 100)
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> LIVE DB (TOP 500)
               </span>
             </div>
             <p className="text-[8.5px] md:text-xs text-brand-text-secondary font-medium">
-              Real-time global database rankings across all GitPulse app users. Top 100 all-time developers preserved in MongoDB.
+              Real-time database storing every profile pulsed across all GitPulse app users. Ranked dynamically by GitScore XP, Stars, and Followers.
             </p>
           </div>
         </div>
@@ -189,7 +189,7 @@ export default React.memo(function LeaderboardTab({ currentProfile, onSelectProf
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-brand-text-secondary/50" />
             <input
               type="text"
-              placeholder="Search top 100 developers..."
+              placeholder="Search developer profiles..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-8 pr-3 py-1.5 bg-zinc-100 border border-brand-border rounded-lg text-[9px] md:text-xs placeholder-brand-text-secondary/50 text-brand-charcoal focus:outline-none focus:border-brand-charcoal/30 transition-all font-semibold"
@@ -205,7 +205,7 @@ export default React.memo(function LeaderboardTab({ currentProfile, onSelectProf
             <span className="text-[7.5px] md:text-[9px] text-zinc-400 font-bold uppercase tracking-wider block">Ranked Developers</span>
             <div className="flex items-baseline gap-1 mt-0.5">
               <span className="text-xs md:text-lg font-black text-brand-lime">{entries.length}</span>
-              <span className="text-[8px] md:text-[10px] text-zinc-500 font-bold">/ 100 MAX</span>
+              <span className="text-[8px] md:text-[10px] text-zinc-500 font-bold">/ 500 MAX</span>
             </div>
           </div>
           <div className="bg-zinc-950/60 border border-zinc-800 rounded-xl p-2 md:p-3">
@@ -276,9 +276,9 @@ export default React.memo(function LeaderboardTab({ currentProfile, onSelectProf
                       </p>
                       <h4 className="text-[9.5px] md:text-sm font-bold text-white leading-tight">
                         {myStanding ? (
-                          <>Ranked <span className="text-brand-lime">#{myStanding.rank}</span> in the Global Top 100 Leaderboard Database!</>
+                          <>Ranked <span className="text-brand-lime">#{myStanding.rank}</span> in the Global Leaderboard Database!</>
                         ) : (
-                          <>Profile <span className="text-brand-lime">@{currentProfile.username}</span> is analyzed! Perform actions to enter Global Top 100.</>
+                          <>Profile <span className="text-brand-lime">@{currentProfile.username}</span> is analyzed! Perform actions to climb the Global Leaderboard.</>
                         )}
                       </h4>
                       <p className="text-[8px] md:text-xs text-zinc-400 font-medium">
@@ -299,7 +299,7 @@ export default React.memo(function LeaderboardTab({ currentProfile, onSelectProf
                       </p>
                     ) : (
                       <p className="text-amber-400 font-semibold py-0.5">
-                        🚀 Your current score is <span className="text-white font-bold">{currentProfile.gitScore?.toLocaleString()} XP</span>. Search and sync to climb into the top 100!
+                        🚀 Your current score is <span className="text-white font-bold">{currentProfile.gitScore?.toLocaleString()} XP</span>. Search and sync to climb the Global Leaderboard!
                       </p>
                     )}
                   </div>

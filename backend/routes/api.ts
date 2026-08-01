@@ -216,10 +216,12 @@ router.get("/leaderboard", async (req, res) => {
   let sortedMap = trimLeaderboard(lbMap, MAX_LEADERBOARD_COUNT);
   let list = Object.values(sortedMap).sort((a, b) => (a.rank || 999) - (b.rank || 999));
   
-  if (list.length < 3) {
-    // Seed real initial profiles from live GitHub API if cold database
-    const seedUsernames = ["torvalds", "gaearon", "yyx990803", "sindresorhus", "Suman0x"];
-    for (const u of seedUsernames) {
+  const seedUsernames = ["torvalds", "gaearon", "yyx990803", "sindresorhus", "Suman0x", "ry", "tj", "defunkt", "octocat"];
+  const missingSeeds = seedUsernames.filter(u => !lbMap[u.toLowerCase()]);
+  
+  if (list.length < 8 || missingSeeds.length > 0) {
+    // Seed real initial profiles from live GitHub API if cold database or missing featured profiles
+    for (const u of (missingSeeds.length > 0 ? missingSeeds : seedUsernames)) {
       try {
         await fetchGitHubProfile(u);
       } catch (e) {}

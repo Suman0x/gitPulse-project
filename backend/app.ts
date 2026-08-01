@@ -33,9 +33,21 @@ app.use((req, res, next) => {
 });
 
 // Cold-start database init
-initMongoDB().then(() => {
+initMongoDB().then(async () => {
   const initialDB = loadDB();
   saveDB(initialDB);
+  
+  // Seed featured profiles into database on startup if missing
+  const seedUsernames = ["torvalds", "gaearon", "yyx990803", "sindresorhus", "Suman0x", "ry", "tj", "defunkt", "octocat"];
+  const missingSeeds = seedUsernames.filter(u => !initialDB.leaderboard[u.toLowerCase()]);
+  if (missingSeeds.length > 0) {
+    const { fetchGitHubProfile } = await import("./routes/api.js");
+    for (const u of missingSeeds) {
+      try {
+        await fetchGitHubProfile(u);
+      } catch (e) {}
+    }
+  }
 });
 
 // API Routes

@@ -9,7 +9,7 @@ import {
   scrapeContributions, 
   createRateLimiter 
 } from "../utils/helpers.js";
-import { loadDB, saveDB } from "../services/db.js";
+import { loadDB, saveDB, upsertLeaderboardEntry, trimLeaderboard, isMongoDBConnected, MAX_LEADERBOARD_COUNT } from "../services/db.js";
 
 const router = Router();
 const apiLimiter = createRateLimiter(100, 60000, "api");
@@ -165,14 +165,22 @@ export async function fetchGitHubProfile(username: string) {
 
   const etagHeader = profileRes.headers.get("etag") || undefined;
   db.profilesCache[cacheKey] = { data: fullProfile, cachedAt: Date.now(), etag: etagHeader } as any;
-  db.leaderboard[cacheKey] = {
-    username: fullProfile.username, name: fullProfile.name, avatarUrl: fullProfile.avatarUrl,
-    gitScore: fullProfile.gitScore, developerLevel: fullProfile.developerLevel,
-    followers: fullProfile.followers, totalStars: fullProfile.totalStars,
-    updatedAt: new Date().toISOString()
-  };
   db.recentSearches = [fullProfile.username, ...db.recentSearches.filter((u) => u.toLowerCase() !== cacheKey)].slice(0, 15);
-  saveDB(db, cacheKey);
+  
+  // Upsert to global database leaderboard (max 100 entries, persistent across all app users)
+  upsertLeaderboardEntry({
+    username: fullProfile.username,
+    name: fullProfile.name,
+    avatarUrl: fullProfile.avatarUrl,
+    gitScore: fullProfile.gitScore,
+    developerLevel: fullProfile.developerLevel,
+    followers: fullProfile.followers,
+    totalStars: fullProfile.totalStars,
+    updatedAt: new Date().toISOString(),
+    publicRepos: fullProfile.publicRepos,
+    totalCommits: fullProfile.totalCommits,
+    topLanguage: (fullProfile.topLanguages && fullProfile.topLanguages[0]) ? fullProfile.topLanguages[0].name : "JavaScript"
+  });
 
   return fullProfile;
 }
@@ -188,10 +196,11 @@ router.get("/recent", (req, res) => {
 
 router.get("/leaderboard", async (req, res) => {
   const db = loadDB();
-  let list = Object.values(db.leaderboard).sort((a, b) => b.gitScore - a.gitScore).slice(0, 100);
+  let sortedMap = trimLeaderboard(db.leaderboard, MAX_LEADERBOARD_COUNT);
+  let list = Object.values(sortedMap).sort((a, b) => (a.rank || 999) - (b.rank || 999));
   
-  if (list.length === 0) {
-    // Dynamically fetch real initial profiles from live GitHub API (no fake static data)
+  if (list.length < 3) {
+    // Seed real initial profiles from live GitHub API if cold database
     const seedUsernames = ["torvalds", "gaearon", "yyx990803", "sindresorhus", "Suman0x"];
     for (const u of seedUsernames) {
       try {
@@ -199,9 +208,44 @@ router.get("/leaderboard", async (req, res) => {
       } catch (e) {}
     }
     const freshDb = loadDB();
-    list = Object.values(freshDb.leaderboard).sort((a, b) => b.gitScore - a.gitScore).slice(0, 100);
+    sortedMap = trimLeaderboard(freshDb.leaderboard, MAX_LEADERBOARD_COUNT);
+    list = Object.values(sortedMap).sort((a, b) => (a.rank || 999) - (b.rank || 999));
   }
+
+  if (req.query.verbose === "true") {
+    return res.json({
+      maxCap: MAX_LEADERBOARD_COUNT,
+      totalCount: list.length,
+      isDatabaseConnected: isMongoDBConnected(),
+      entries: list
+    });
+  }
+
   res.json(list);
+});
+
+router.get("/leaderboard/rank/:username", (req, res) => {
+  const username = req.params.username.trim().toLowerCase();
+  const db = loadDB();
+  const sortedMap = trimLeaderboard(db.leaderboard, MAX_LEADERBOARD_COUNT);
+  const entry = sortedMap[username];
+
+  if (entry) {
+    return res.json({
+      ranked: true,
+      rank: entry.rank,
+      entry,
+      totalRanked: Object.keys(sortedMap).length,
+      maxCap: MAX_LEADERBOARD_COUNT
+    });
+  }
+
+  res.json({
+    ranked: false,
+    message: "Developer is not currently in top 100 global leaderboard.",
+    totalRanked: Object.keys(sortedMap).length,
+    maxCap: MAX_LEADERBOARD_COUNT
+  });
 });
 
 router.get("/profile/:username", apiLimiter, async (req, res) => {

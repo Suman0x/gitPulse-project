@@ -159,23 +159,76 @@ export default React.memo(function LeaderboardTab({ currentProfile, onSelectProf
             <Trophy className="w-4.5 h-4.5" />
           </div>
           <div>
-            <h2 className="text-lg md:text-xl font-black text-brand-charcoal font-sans">Global Developer Hall of Fame</h2>
-            <p className="text-[8.5px] md:text-xs text-brand-text-secondary font-medium">Weekly rankings of top developers sorted dynamically by key engineering metrics.</p>
+            <div className="flex items-center gap-2">
+              <h2 className="text-lg md:text-xl font-black text-brand-charcoal font-sans">Global All-Time Leaderboard</h2>
+              <span className="bg-emerald-500/10 text-emerald-600 border border-emerald-500/30 text-[8px] md:text-[9.5px] font-mono px-2 py-0.5 rounded-full font-bold flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> LIVE DB (TOP 100)
+              </span>
+            </div>
+            <p className="text-[8.5px] md:text-xs text-brand-text-secondary font-medium">
+              Real-time global database rankings across all GitPulse app users. Top 100 all-time developers preserved in MongoDB.
+            </p>
           </div>
         </div>
         
-        {/* Search Bar */}
-        <div className="relative w-full sm:w-60 font-sans">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-brand-text-secondary/50" />
-          <input
-            type="text"
-            placeholder="Search profiles..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 bg-zinc-100 border border-brand-border rounded-lg text-[9px] md:text-xs placeholder-brand-text-secondary/50 text-brand-charcoal focus:outline-none focus:border-brand-charcoal/30 transition-all font-semibold"
-          />
+        {/* Search Bar & Live Sync */}
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <button
+            onClick={fetchLeaderboard}
+            disabled={loading}
+            className="p-2 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 border border-brand-border rounded-lg transition shrink-0 cursor-pointer"
+            title="Refresh Live Global Leaderboard Data"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-brand-purple" : ""}`} />
+          </button>
+          <div className="relative w-full sm:w-60 font-sans">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-brand-text-secondary/50" />
+            <input
+              type="text"
+              placeholder="Search top 100 developers..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-8 pr-3 py-1.5 bg-zinc-100 border border-brand-border rounded-lg text-[9px] md:text-xs placeholder-brand-text-secondary/50 text-brand-charcoal focus:outline-none focus:border-brand-charcoal/30 transition-all font-semibold"
+            />
+          </div>
         </div>
       </div>
+
+      {/* Global Database Quick Metrics Banner */}
+      {entries.length > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 md:gap-3 bg-zinc-900 border border-zinc-800 rounded-2xl p-2.5 md:p-4 text-white font-mono shadow-sm">
+          <div className="bg-zinc-950/60 border border-zinc-800 rounded-xl p-2 md:p-3">
+            <span className="text-[7.5px] md:text-[9px] text-zinc-400 font-bold uppercase tracking-wider block">Ranked Developers</span>
+            <div className="flex items-baseline gap-1 mt-0.5">
+              <span className="text-xs md:text-lg font-black text-brand-lime">{entries.length}</span>
+              <span className="text-[8px] md:text-[10px] text-zinc-500 font-bold">/ 100 MAX</span>
+            </div>
+          </div>
+          <div className="bg-zinc-950/60 border border-zinc-800 rounded-xl p-2 md:p-3">
+            <span className="text-[7.5px] md:text-[9px] text-zinc-400 font-bold uppercase tracking-wider block">Top Global Score</span>
+            <div className="flex items-baseline gap-1 mt-0.5">
+              <span className="text-xs md:text-lg font-black text-purple-400">{entries[0]?.gitScore ? entries[0].gitScore.toLocaleString() : 0}</span>
+              <span className="text-[8px] md:text-[10px] text-zinc-500 font-bold">XP</span>
+            </div>
+          </div>
+          <div className="bg-zinc-950/60 border border-zinc-800 rounded-xl p-2 md:p-3">
+            <span className="text-[7.5px] md:text-[9px] text-zinc-400 font-bold uppercase tracking-wider block">Average Global Score</span>
+            <div className="flex items-baseline gap-1 mt-0.5">
+              <span className="text-xs md:text-lg font-black text-blue-400">
+                {Math.round(entries.reduce((a, b) => a + (b.gitScore || 0), 0) / (entries.length || 1)).toLocaleString()}
+              </span>
+              <span className="text-[8px] md:text-[10px] text-zinc-500 font-bold">XP</span>
+            </div>
+          </div>
+          <div className="bg-zinc-950/60 border border-zinc-800 rounded-xl p-2 md:p-3">
+            <span className="text-[7.5px] md:text-[9px] text-zinc-400 font-bold uppercase tracking-wider block">Database Persistence</span>
+            <div className="flex items-center gap-1 mt-0.5">
+              <Shield className="w-3.5 h-3.5 text-emerald-400" />
+              <span className="text-[9px] md:text-xs font-bold text-emerald-400">MongoDB Atlas</span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {loading ? (
         <div className="space-y-3 py-12 animate-pulse">
@@ -185,12 +238,12 @@ export default React.memo(function LeaderboardTab({ currentProfile, onSelectProf
         </div>
       ) : entries.length === 0 ? (
         <div className="bg-brand-surface border border-brand-border rounded-2xl py-16 px-6 text-center space-y-4 shadow-sm">
-          <p className="text-brand-text-secondary font-mono font-bold">No leaderboard records found. Search profiles on the landing page or refresh to populate rankings!</p>
+          <p className="text-brand-text-secondary font-mono font-bold">No global database records found yet. Search profiles on GitPulse to populate the global leaderboard!</p>
           <button
             onClick={fetchLeaderboard}
             className="px-4 py-2 bg-brand-charcoal hover:bg-neutral-800 text-white rounded-xl text-xs font-bold transition inline-flex items-center gap-2 cursor-pointer"
           >
-            <RefreshCw className="w-3.5 h-3.5" /> Refresh Rankings
+            <RefreshCw className="w-3.5 h-3.5" /> Refresh Global Database
           </button>
         </div>
       ) : (
@@ -198,7 +251,7 @@ export default React.memo(function LeaderboardTab({ currentProfile, onSelectProf
 
           {/* Gamified Standing banner for loaded Profile */}
           <AnimatePresence>
-            {myStanding && (
+            {currentProfile && (
               <motion.div
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -211,14 +264,18 @@ export default React.memo(function LeaderboardTab({ currentProfile, onSelectProf
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 relative z-10">
                   <div className="flex items-center gap-3">
                     <div className="w-9 h-9 md:w-11 md:h-11 rounded-lg bg-brand-lime flex items-center justify-center text-zinc-950 font-mono font-black text-xs md:text-lg shadow-sm border border-brand-lime shrink-0">
-                      #{myStanding.rank}
+                      {myStanding ? `#${myStanding.rank}` : "UNRANKED"}
                     </div>
                     <div className="space-y-0.5">
                       <p className="text-[8px] md:text-[9.5px] font-mono tracking-wider font-black text-brand-lime uppercase flex items-center gap-1">
-                        <Sparkles className="w-3 h-3 fill-current" /> PERSONAL STANDING
+                        <Sparkles className="w-3 h-3 fill-current" /> GLOBAL DATABASE STANDING
                       </p>
                       <h4 className="text-[9.5px] md:text-sm font-bold text-white leading-tight">
-                        Ranked <span className="text-brand-lime">#{myStanding.rank}</span> overall out of <span className="font-extrabold">{myStanding.totalPlayers}</span> analyzed profiles!
+                        {myStanding ? (
+                          <>Ranked <span className="text-brand-lime">#{myStanding.rank}</span> in the Global Top 100 Leaderboard Database!</>
+                        ) : (
+                          <>Profile <span className="text-brand-lime">@{currentProfile.username}</span> is analyzed! Perform actions to enter Global Top 100.</>
+                        )}
                       </h4>
                       <p className="text-[8px] md:text-xs text-zinc-400 font-medium">
                         Sorting by: <span className="text-white font-semibold uppercase">{sortBy === "gitScore" ? "Pulse GitScore" : sortBy === "totalStars" ? "Repository Stars" : "Follower Count"}</span>
@@ -228,13 +285,17 @@ export default React.memo(function LeaderboardTab({ currentProfile, onSelectProf
 
                   {/* Standing Overtake Alert */}
                   <div className="bg-zinc-900/80 border border-zinc-800 px-2.5 py-1.5 md:px-4 md:py-2.5 rounded-xl flex-1 max-w-md font-mono text-[9px] md:text-[11px] leading-normal text-zinc-300">
-                    {myStanding.nextPlayer ? (
+                    {myStanding?.nextPlayer ? (
                       <p>
-                        ⚡ You are only <span className="text-brand-lime font-bold font-sans text-[10px] md:text-xs">{myStanding.diff.toLocaleString()}</span> {sortBy === "gitScore" ? "Pulse XP" : sortBy === "totalStars" ? "Stars" : "Followers"} behind <span className="text-white font-black">@{myStanding.nextPlayer.username}</span>! Expand your output to rank up.
+                        ⚡ You are only <span className="text-brand-lime font-bold font-sans text-[10px] md:text-xs">{myStanding.diff.toLocaleString()}</span> {sortBy === "gitScore" ? "Pulse XP" : sortBy === "totalStars" ? "Stars" : "Followers"} behind <span className="text-white font-black">@{myStanding.nextPlayer.username}</span>!
+                      </p>
+                    ) : myStanding ? (
+                      <p className="text-brand-lime font-black text-center py-0.5 flex items-center justify-center gap-1">
+                        👑 REIGNING #1 CHAMPION IN THIS METRIC VIEW!
                       </p>
                     ) : (
-                      <p className="text-brand-lime font-black text-center py-0.5 flex items-center justify-center gap-1">
-                        👑 REIGNING CHAMPION IN THIS METRIC VIEW!
+                      <p className="text-amber-400 font-semibold py-0.5">
+                        🚀 Your current score is <span className="text-white font-bold">{currentProfile.gitScore?.toLocaleString()} XP</span>. Search and sync to climb into the top 100!
                       </p>
                     )}
                   </div>

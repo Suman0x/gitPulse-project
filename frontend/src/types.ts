@@ -83,6 +83,10 @@ export interface LeaderboardEntry {
   followers: number;
   totalStars: number;
   updatedAt: string;
+  rank?: number;
+  publicRepos?: number;
+  totalCommits?: number;
+  topLanguage?: string;
 }
 
 export interface CompareResult {
